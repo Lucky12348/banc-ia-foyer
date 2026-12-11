@@ -1,0 +1,7 @@
+reportlab>=4
+openpyxl>=3.1
+pillow>=10
+python-docx>=1.1
+pyyaml>=6
+requests>=2.31
+# outils système : poppler-utils (pdftoppm, pdftotext)

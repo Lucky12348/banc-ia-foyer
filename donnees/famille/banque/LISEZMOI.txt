@@ -1,0 +1,2 @@
+Export CSV du compte joint Banque Coopérative du Val (fictive), IBAN FR76 9999 9000 0012 3456 7890 X99.
+Séparateur ; – montants avec virgule – encodage UTF-8. Solde initial au 30/11/2025 : 1 850,00 €.

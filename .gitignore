@@ -1,0 +1,9 @@
+tests/config.yaml
+.env
+__pycache__/
+*.pyc
+resultats/*.jsonl
+!resultats/.gitkeep
+pipeline/sources.yaml
+pipeline/data/
+.pytest_cache/

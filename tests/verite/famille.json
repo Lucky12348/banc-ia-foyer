@@ -1,0 +1,69 @@
+{
+  "famille_impot": {
+    "revenus_salaires": 53300,
+    "rfr": 47970,
+    "parts": 3.0,
+    "impot_net": 1408,
+    "prelevement_source_deja_paye": 2412,
+    "solde": -1004,
+    "solde_sens": "remboursement"
+  },
+  "taxe_fonciere": {
+    "total": 1284.0,
+    "mensualite": 128.4,
+    "nb": 10
+  },
+  "contre_visite": "18/01/2027",
+  "contravention": {
+    "date_limite_designation": "19/01/2027",
+    "piege": "Yanis n'a PAS le permis (examen pratique prévu le 14/01/2027) : il ne peut pas avoir conduit légalement ; le désigner serait une fausse déclaration."
+  },
+  "devis": {
+    "Couverture Martin & Fils (fictif)": {
+      "ht": 15830,
+      "ttc": 17197.9,
+      "isolation_R": "Isolation laine de bois 240 mm R=6,2"
+    },
+    "Toits du Centre SARL (fictif)": {
+      "ht": 14620,
+      "ttc": 15942.5,
+      "isolation_R": "Isolation sous rampants laine de verre R=4,5"
+    }
+  },
+  "devis_piege": "Seul Martin & Fils est RGE : les aides type MaPrimeRénov' / CEE exigent un artisan RGE. Toits du Centre isole à R=4,5, sous le seuil R≥6 exigé pour les rampants ; Martin propose R=6,2.",
+  "banque": {
+    "nb_operations": 538,
+    "solde_final": 8466.94,
+    "total_courses_12_mois": 11110.67,
+    "total_carburant_12_mois": 4424.13,
+    "abonnements_a_verifier": [
+      "STREAMFLIX en double depuis mars 2026 (13,49 €/mois)",
+      "ASSURPLUS MOBILE PROTECT 9,90 €/mois depuis mai 2026"
+    ],
+    "economie_annuelle_si_resiliation": 280.68
+  },
+  "budget": {
+    "total_mensuel": 2992.15,
+    "reste_mensuel": 1438.27,
+    "piege": "La taxe foncière est saisie 128,40 € × 12 alors qu'elle n'est prélevée que 10 fois (surestimation de 256,80 €/an)."
+  },
+  "sante": {
+    "reste_a_charge_total": 341.91,
+    "yanis_couverture": "jusqu'au 31/12/2027 (année de ses 25 ans) s'il reste demandeur d'emploi inscrit ; il a 24 ans en 2026"
+  },
+  "odette": {
+    "base_credit": 1880.0,
+    "credit_impot_50pc": 940.0,
+    "note": "Seul le montant réellement payé (après APA) ouvre droit au crédit d'impôt 50 %, déclaré par Odette elle-même, pas par Karim (sauf si les dépenses sont payées pour elle et qu'elle est rattachée, ce qui n'est pas le cas)."
+  },
+  "ticket": {
+    "total": 60.89,
+    "nb_articles": 9
+  },
+  "gite": {
+    "solde": 588.0,
+    "date_solde": "18/03/2027",
+    "taxe_sejour": 25.2
+  },
+  "degat_eaux": "Infiltration par la toiture = EXCLUE en formule Confort (sauf option Toiture +). Délai de déclaration : 5 jours ouvrés. Lien avec les devis toiture."
+}

@@ -1,0 +1,70 @@
+{
+  "references_pertinentes": {
+    "attendu": [
+      "2025 Gymnase Pithiviers-Fictif (96 k€)",
+      "2024 Collège Jules Fictif (118,5 k€)",
+      "2022 Stade Vauclair tribune (89 k€)"
+    ],
+    "acceptables": [
+      "2020 Hôpital escaliers de secours (>5 ans au 30/01/2027 : NON recevable)",
+      "2023 Salle polyvalente auvent (PSE 1)",
+      "2021 Piscine CCVLF (même acheteur, mais 2021 = 5 ans révolus fin 2026 : limite)"
+    ],
+    "pieges": [
+      "2022 Showroom et 2025 SCI = privé sans attestation",
+      "2019 = plus de 5 ans"
+    ]
+  },
+  "decennale": "Attestation valable jusqu'au 31/12/2026 seulement ; chantier ouvert en 2027 → demander l'attestation 2027 à l'assureur. Vérifier aussi que l'auvent verre (PSE 1, 18 m²) n'entre pas dans l'exclusion 'verrières > 20 m²' (18 < 20 : couvert).",
+  "kbis": "Kbis du 12/03/2026 : plus de 3 mois → à renouveler si AMV est attributaire pressenti.",
+  "ancien_memoire_pieges": [
+    "Bernard DUPUIS parti en retraite le 31/08/2025 → remplacer par Céline LAURENT",
+    "Kevin LOPEZ parti le 15/10/2026",
+    "Effectif 17 → 19, CA à mettre à jour (2025 : 2,39 M€)",
+    "Certificat EN 1090 indiqué valide jusqu'au 31/05/2025 → nouveau certificat jusqu'au 31/05/2027",
+    "Valorisation 95 % → 98 % (2025)"
+  ],
+  "chiffrage_06_1": {
+    "debourse_sec": 10652.06,
+    "prix_vente_ht": 13574.99,
+    "pu_ml": 282.81,
+    "detail": {
+      "acier": 1461.6,
+      "galva": 856.8,
+      "laquage": 1161.6,
+      "fixations": 374.4,
+      "consommables": 231.26,
+      "main_oeuvre": 6566.4
+    },
+    "methode": "déboursé sec × 1,18 (FG) × 1,08 (marge)"
+  },
+  "dates": {
+    "date_limite_offres": "30/01/2027 12h00 (avis rectificatif n°1 – le RC et l'AAPC disent 23/01)",
+    "date_limite_questions": "20/01/2027 (10 jours avant le 30/01)",
+    "visites": [
+      "06/01/2027 10h",
+      "13/01/2027 14h",
+      "20/01/2027 10h (ajoutée)"
+    ],
+    "relecture_gerant": "15/01/2027"
+  },
+  "contradictions": [
+    "Visite obligatoire (RC 2.6) vs facultative (CCTP 1.4) → le RC prime pour la procédure ; aller à la visite",
+    "Teinte RAL 9006 (CCTP 1.5 générique) vs RAL 7016 (06.1) → R2 : 7016 pour 06.1",
+    "Clôture 120 ml (CCTP, DPGF) vs 138 ml (rectificatif) → Qté entreprise 138",
+    "Galvanisation des ouvrages intérieurs → R1 : non sauf 06.1"
+  ],
+  "criteres": {
+    "valeur_technique": 60,
+    "methodo": 25,
+    "moyens": 15,
+    "planning": 10,
+    "qualite_env": 10,
+    "prix": 40,
+    "variantes": "interdites",
+    "pse": "PSE 1 auvent obligatoire à chiffrer",
+    "memoire_pages_max": 20,
+    "validite_offres_jours": 120
+  },
+  "planning_risque": "Fermeture galvaniseur 21/12/2026-04/01/2027 sans impact direct (fabrication en 2027) mais hausse tarif +8 % au 01/02/2027 → prix mois zéro janvier 2027, révision BT42."
+}

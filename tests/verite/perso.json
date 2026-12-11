@@ -1,0 +1,148 @@
+{
+  "paie_datanova": [
+    {
+      "mois": "2025-09",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 1502.4
+    },
+    {
+      "mois": "2025-10",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 3004.8
+    },
+    {
+      "mois": "2025-11",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 4507.2
+    },
+    {
+      "mois": "2025-12",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 6009.6
+    },
+    {
+      "mois": "2026-01",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 1502.4
+    },
+    {
+      "mois": "2026-02",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 3004.8
+    },
+    {
+      "mois": "2026-03",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 4507.2
+    },
+    {
+      "mois": "2026-04",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 6009.6
+    },
+    {
+      "mois": "2026-05",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 7512.0
+    },
+    {
+      "mois": "2026-06",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 9014.4
+    },
+    {
+      "mois": "2026-07",
+      "brut": 1520.0,
+      "net_paye": 1502.4,
+      "net_imposable": 1502.4,
+      "cumul": 10516.8
+    },
+    {
+      "mois": "2026-08",
+      "brut": 2532.0,
+      "net_paye": 2291.26,
+      "net_imposable": 2291.26,
+      "cumul": 12808.06
+    }
+  ],
+  "cumul_net_imposable_2026_datanova": 12808.06,
+  "brut_12_derniers_mois": 18240.0,
+  "diplome": {
+    "mention": "Bien",
+    "moyenne": 14.62,
+    "meilleure_ue": "UE2 Entrepôts de données (16,0)",
+    "toeic": 845
+  },
+  "are": {
+    "sjr": 49.97,
+    "aj_brute": 33.37,
+    "mensuel_30j": 1001.1,
+    "mensuel_31j": 1034.47,
+    "duree_jours": 548,
+    "debut": "30/09/2026",
+    "fin_theorique": "30/03/2028",
+    "differe_cp_jours": 20,
+    "delai_attente_jours": 7
+  },
+  "candidatures": {
+    "total": 13,
+    "refus": 2,
+    "offres": 2,
+    "a_relancer_regle_14j": [
+      "Centre Hospitalier Vauclair",
+      "Énergie Lumière Fictive",
+      "ValTech Fictif",
+      "Mairie de Vauclair",
+      "Banque Coopérative du Val",
+      "Assur'Data"
+    ]
+  },
+  "offres": {
+    "logistikopen": {
+      "brut_annuel": 36500,
+      "brut_mensuel": 3041.67,
+      "date_reponse": "15/12/2026",
+      "debut": "04/01/2027",
+      "essai": "4 mois renouvelable",
+      "km": 42
+    },
+    "datanova": {
+      "brut_annuel": 34000,
+      "duree_mois": 6,
+      "brut_total_6_mois": 17000,
+      "prime_precarite": 1700,
+      "debut": "18/01/2027"
+    }
+  },
+  "permis": {
+    "reste_forfait": 140.0,
+    "heures_restantes_forfait": 3,
+    "examen": "14/01/2027 9h20",
+    "cout_3h_sup": 156.0,
+    "total_si_3h_sup": 296.0,
+    "code_valable_jusqu_au": "22/06/2031"
+  },
+  "banque_yanis": {
+    "solde_final": 5034.82
+  }
+}

@@ -1,0 +1,172 @@
+[
+ {
+  "chemin": "banque/releve_compte_yanis_2026-06_2026-11.csv",
+  "octets": 4954,
+  "ext": ".csv"
+ },
+ {
+  "chemin": "courriels/2026-11-14_mutuelle.eml",
+  "octets": 818,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "emploi/CV_Yanis_Lefort_2026.docx",
+  "octets": 37298,
+  "ext": ".docx"
+ },
+ {
+  "chemin": "emploi/courriels/2026-11-25_refus_agridata.eml",
+  "octets": 555,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "emploi/courriels/2026-12-04_proposition_datanova.eml",
+  "octets": 809,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "emploi/courriels/2026-12-08_proposition_logistikopen.eml",
+  "octets": 1176,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "emploi/offres/offre_1_logistikopen.txt",
+  "octets": 440,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "emploi/offres/offre_2_banque.txt",
+  "octets": 399,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "emploi/offres/offre_3_agridata.txt",
+  "octets": 346,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "emploi/suivi_candidatures.xlsx",
+  "octets": 5785,
+  "ext": ".xlsx"
+ },
+ {
+  "chemin": "emploi/test_technique_startup_fictive.md",
+  "octets": 612,
+  "ext": ".md"
+ },
+ {
+  "chemin": "etudes/attestation_reussite_master2_scan.pdf",
+  "octets": 131397,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "france_travail/2026-10-02_attestation_employeur_recue.eml",
+  "octets": 610,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "france_travail/2026-12-01_convocation_entretien.eml",
+  "octets": 886,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "france_travail/notification_droits_ARE.pdf",
+  "octets": 45507,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "impots/2026-11-30_mail_papa_impots.eml",
+  "octets": 896,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "impots/mes_questions_impots.md",
+  "octets": 609,
+  "ext": ".md"
+ },
+ {
+  "chemin": "paie/anciens_jobs/fictimarche_2023-07_scan.jpg",
+  "octets": 120721,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "paie/anciens_jobs/fictimarche_2023-08_scan.jpg",
+  "octets": 121293,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "paie/datanova_2025-09.pdf",
+  "octets": 45984,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2025-10.pdf",
+  "octets": 45992,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2025-11_scan.pdf",
+  "octets": 129260,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2025-12.pdf",
+  "octets": 46062,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-01.pdf",
+  "octets": 45983,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-02.pdf",
+  "octets": 46061,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-03_scan.pdf",
+  "octets": 130518,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-04.pdf",
+  "octets": 45984,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-05.pdf",
+  "octets": 45986,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-06.pdf",
+  "octets": 45984,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-07.pdf",
+  "octets": 45989,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "paie/datanova_2026-08.pdf",
+  "octets": 46163,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "permis/contrat_auto_ecole.pdf",
+  "octets": 45270,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "permis/note_livret_heures.jpg",
+  "octets": 61139,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "permis/photo_resultat_code.jpg",
+  "octets": 57897,
+  "ext": ".jpg"
+ }
+]

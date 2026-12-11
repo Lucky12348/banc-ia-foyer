@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  donnees:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils fonts-dejavu
+      - run: pip install -r requirements.txt
+      - run: make donnees
+      - run: make verifier
+  pipeline:
+    runs-on: ubuntu-latest
+    needs: donnees
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils fonts-dejavu tesseract-ocr tesseract-ocr-fra
+      - run: pip install -r requirements.txt -r pipeline/requirements.txt pytest
+      - run: make donnees
+      - run: cd pipeline && pytest tests -q

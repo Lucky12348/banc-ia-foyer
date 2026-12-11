@@ -1,0 +1,6 @@
+openpyxl>=3.1
+python-docx>=1.1
+pyyaml>=6
+requests>=2.31
+psycopg[binary]>=3.2
+pytest>=8

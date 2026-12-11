@@ -1,0 +1,10 @@
+Data Engineer junior H/F – CDI
+Entreprise : Logistik'Open (fictive)
+Lieu : Orléans-Fictif (45) – hybride 2 j/sem
+Rémunération : 34 000 – 38 000 € brut annuel
+
+Missions et profil :
+Python, SQL, Airflow, dbt, PostgreSQL, notions AWS. Vous industrialiserez les flux de données des entrepôts (WMS) et construirez le data warehouse.
+
+Avantages : tickets restaurant, mutuelle prise en charge à 60 %, RTT.
+Référence : OF-2026-0401

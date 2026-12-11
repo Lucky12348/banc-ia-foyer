@@ -1,0 +1,107 @@
+[
+ {
+  "chemin": "DCE/00_AAPC.pdf",
+  "octets": 45035,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "DCE/01_RC_reglement_consultation.pdf",
+  "octets": 49630,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "DCE/02_CCAP_extraits.pdf",
+  "octets": 45995,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "DCE/03_CCTP_lot06_serrurerie_metallerie.pdf",
+  "octets": 56608,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "DCE/04_DPGF_lot06.xlsx",
+  "octets": 6052,
+  "ext": ".xlsx"
+ },
+ {
+  "chemin": "DCE/05_plan_masse_extrait_scan.jpg",
+  "octets": 104710,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "DCE/06_avis_rectificatif_n1.pdf",
+  "octets": 44626,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "courriels/2026-11-12_devis_motorisation.eml",
+  "octets": 677,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-12-02_galva_fermeture.eml",
+  "octets": 677,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-12-07_plateforme_rectificatif.eml",
+  "octets": 1056,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-12-08_gerant_memoire.eml",
+  "octets": 829,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "entreprise/CV_equipe_AMV.docx",
+  "octets": 37235,
+  "ext": ".docx"
+ },
+ {
+  "chemin": "entreprise/ancien_memoire_technique_college_2024.docx",
+  "octets": 37524,
+  "ext": ".docx"
+ },
+ {
+  "chemin": "entreprise/attestation_decennale_2026_scan.pdf",
+  "octets": 113746,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "entreprise/base_prix_chiffrage.xlsx",
+  "octets": 7150,
+  "ext": ".xlsx"
+ },
+ {
+  "chemin": "entreprise/kbis_extrait_scan.pdf",
+  "octets": 96345,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "entreprise/note_RH_effectifs.txt",
+  "octets": 441,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "entreprise/plaquette_AMV_2026.pdf",
+  "octets": 47158,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "entreprise/procedure_dechets_environnement.pdf",
+  "octets": 44588,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "entreprise/references_chantiers.xlsx",
+  "octets": 6059,
+  "ext": ".xlsx"
+ },
+ {
+  "chemin": "notes/note_manuscrite_preparation_visite.jpg",
+  "octets": 73758,
+  "ext": ".jpg"
+ }
+]

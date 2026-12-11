@@ -1,0 +1,117 @@
+[
+ {
+  "chemin": "assurances/assurance_habitation_conditions_particulieres.pdf",
+  "octets": 45797,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "banque/LISEZMOI.txt",
+  "octets": 209,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "banque/budget_familial_2027.xlsx",
+  "octets": 5692,
+  "ext": ".xlsx"
+ },
+ {
+  "chemin": "banque/releve_compte_joint_2025-12_2026-11.csv",
+  "octets": 27532,
+  "ext": ".csv"
+ },
+ {
+  "chemin": "courriels/2026-11-20_lycee_reunion_parcoursup.eml",
+  "octets": 1109,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-11-28_reservation_gite.eml",
+  "octets": 962,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-12-03_degat_eaux.eml",
+  "octets": 592,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "courriels/2026-12-07_karim_contravention.eml",
+  "octets": 711,
+  "ext": ".eml"
+ },
+ {
+  "chemin": "impots/avis_impot_2026_revenus_2025_scan.pdf",
+  "octets": 142905,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "logement/devis_toiture_couverture.pdf",
+  "octets": 45227,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "logement/devis_toiture_toits.pdf",
+  "octets": 45165,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "logement/taxe_fonciere_2026.pdf",
+  "octets": 44888,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "mamie_odette/attestation_fiscale_aide_domicile_2026_scan.pdf",
+  "octets": 110938,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "mamie_odette/note_frigo.jpg",
+  "octets": 54352,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "sante/decompte_mutuelle_octobre_2026_scan.jpg",
+  "octets": 99414,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "sante/mutuelle_santeval_tableau_garanties.pdf",
+  "octets": 45134,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "scolarite/ines_lettre_motivation_but_infocom.txt",
+  "octets": 496,
+  "ext": ".txt"
+ },
+ {
+  "chemin": "scolarite/ines_voeux_brouillon.md",
+  "octets": 566,
+  "ext": ".md"
+ },
+ {
+  "chemin": "vie_courante/liste_noel_photo.jpg",
+  "octets": 68335,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "vie_courante/planning_semaine_type.md",
+  "octets": 609,
+  "ext": ".md"
+ },
+ {
+  "chemin": "vie_courante/ticket_courses_2026-12-05.jpg",
+  "octets": 32492,
+  "ext": ".jpg"
+ },
+ {
+  "chemin": "voiture/avis_contravention_scan.pdf",
+  "octets": 113262,
+  "ext": ".pdf"
+ },
+ {
+  "chemin": "voiture/photo_pv_controle_technique.jpg",
+  "octets": 72112,
+  "ext": ".jpg"
+ }
+]

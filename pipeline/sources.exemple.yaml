@@ -1,0 +1,39 @@
+# Copier en sources.yaml (ignoré par git). Les clés sont lues dans des variables d'environnement.
+openwebui:
+  url: http://192.168.1.98:3000          # Open WebUI (mini-PC)
+  cle_env: OWUI_PIPELINE_KEY              # clé API d'un compte admin Open WebUI
+litellm:
+  url: http://litellm:4000/v1             # passerelle LiteLLM (même compose)
+  cle_env: LITELLM_MASTER_KEY
+
+ocr:
+  moteur: tesseract                       # tesseract (CPU) ou vision (modèle vision via LiteLLM)
+  modele: qwen3-vl-8b-5080                # utilisé si moteur = vision
+  langue: fra
+  dpi: 300
+
+classement:                               # catégorie, date, émetteur, résumé de chaque document
+  actif: true
+  modele: qwen3-8b-2070
+
+dossier_textes: /data/textes              # copie Markdown de chaque document extrait
+ignorer: []                               # motifs en plus de desktop.ini, *.ico, ~$*, .*, MANIFESTE.json
+
+sources:
+  # --- vrais dossiers du foyer (NAS monté en lecture seule sur /mnt/nas)
+  - nom: famille
+    chemin: "/mnt/nas/Famille/Dossier IA"
+    knowledge_id: "<id de la base « Dossier IA – Famille »>"
+  - nom: lucky
+    chemin: "/mnt/nas/Utilisateurs/lucky/Dossier IA"
+    knowledge_id: "<id de la base « Dossier IA – lucky »>"
+  # --- jeu de test fictif (dépôt cloné, monté sur /srv/banc)
+  - nom: banc_famille
+    chemin: /srv/banc/famille
+    knowledge_id: "<id-knowledge-famille>"
+  - nom: banc_perso_yanis
+    chemin: /srv/banc/perso_yanis
+    knowledge_id: "<id-knowledge-yanis>"
+  - nom: banc_pro_karim
+    chemin: /srv/banc/pro_karim
+    knowledge_id: "<id-knowledge-karim>"

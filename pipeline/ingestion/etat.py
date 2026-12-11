@@ -1,0 +1,70 @@
+"""État du pipeline : un registre des documents et un journal des exécutions.
+Postgres en production (DATABASE_URL=postgresql://…), SQLite pour les essais locaux et la CI."""
+from __future__ import annotations
+
+import os
+import sqlite3
+from datetime import datetime, timezone
+
+SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS documents (
+        chemin TEXT PRIMARY KEY, source TEXT NOT NULL, sha256 TEXT NOT NULL, octets BIGINT, extension TEXT,
+        methode TEXT, pages INTEGER, pages_ocr INTEGER, nb_caracteres INTEGER, duree_extraction_ms INTEGER,
+        categorie TEXT, date_document TEXT, emetteur TEXT, resume TEXT, mots_cles TEXT, modele_classement TEXT,
+        owui_file_id TEXT, statut TEXT NOT NULL, erreur TEXT, maj_le TEXT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS executions (
+        debut TEXT PRIMARY KEY, fin TEXT, vus INTEGER, nouveaux INTEGER, modifies INTEGER, supprimes INTEGER,
+        erreurs INTEGER, duree_s REAL)""",
+]
+COLONNES = ["chemin", "source", "sha256", "octets", "extension", "methode", "pages", "pages_ocr", "nb_caracteres",
+            "duree_extraction_ms", "categorie", "date_document", "emetteur", "resume", "mots_cles",
+            "modele_classement", "owui_file_id", "statut", "erreur", "maj_le"]
+
+
+def maintenant() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+class Etat:
+    def __init__(self, url: str | None = None):
+        url = url or os.environ.get("DATABASE_URL", "sqlite:///data/etat.sqlite")
+        self.pg = url.startswith("postgres")
+        if self.pg:
+            import psycopg
+            self.cx = psycopg.connect(url, autocommit=True)
+        else:
+            chemin = url.removeprefix("sqlite:///")
+            os.makedirs(os.path.dirname(chemin) or ".", exist_ok=True)
+            self.cx = sqlite3.connect(chemin, isolation_level=None)
+        for q in SCHEMA:
+            self._x(q)
+
+    def _x(self, q: str, params=()):
+        if self.pg:
+            q = q.replace("?", "%s")
+        cur = self.cx.cursor()
+        cur.execute(q, params)
+        return cur
+
+    def documents(self, source: str) -> dict[str, dict]:
+        cur = self._x(f"SELECT {', '.join(COLONNES)} FROM documents WHERE source = ?", (source,))
+        return {r[0]: dict(zip(COLONNES, r)) for r in cur.fetchall()}
+
+    def enregistrer(self, doc: dict):
+        doc = {**{c: None for c in COLONNES}, **doc, "maj_le": maintenant()}
+        maj = ", ".join(f"{c} = excluded.{c}" for c in COLONNES[1:])
+        self._x(f"INSERT INTO documents ({', '.join(COLONNES)}) VALUES ({', '.join('?' * len(COLONNES))}) "
+                f"ON CONFLICT (chemin) DO UPDATE SET {maj}", [doc[c] for c in COLONNES])
+
+    def supprimer(self, chemin: str):
+        self._x("DELETE FROM documents WHERE chemin = ?", (chemin,))
+
+    def journaliser(self, stats: dict):
+        self._x("INSERT INTO executions (debut, fin, vus, nouveaux, modifies, supprimes, erreurs, duree_s) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [stats[k] for k in ("debut", "fin", "vus", "nouveaux", "modifies", "supprimes", "erreurs", "duree_s")])
+
+    def resume(self) -> list[tuple]:
+        return self._x("SELECT source, statut, methode, COUNT(*), SUM(nb_caracteres), "
+                       "ROUND(AVG(duree_extraction_ms)) FROM documents GROUP BY source, statut, methode "
+                       "ORDER BY source, statut, methode").fetchall()

@@ -1,0 +1,10 @@
+Data analyst / engineer – CDD 12 mois
+Entreprise : AgriData Centre (fictive)
+Lieu : Tours-Fictive – sur site
+Rémunération : 32 000 € brut
+
+Missions et profil :
+Power BI, SQL Server, SSIS, un peu de Python. Projet de migration vers Fabric.
+
+Avantages : tickets restaurant, mutuelle prise en charge à 60 %, RTT.
+Référence : OF-2026-0403

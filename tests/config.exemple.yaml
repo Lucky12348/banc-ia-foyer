@@ -1,0 +1,97 @@
+# Copier en config.yaml (ignoré par git) et adapter.
+# Les noms de modèles sont les alias définis dans LiteLLM.
+# Les clés API sont lues dans des variables d'environnement, jamais écrites ici.
+
+# Point d'entrée unique conseillé : la passerelle LiteLLM du homelab, qui expose
+# les modèles locaux (Ollama) et distants (Mistral, Anthropic, OpenAI...) avec la
+# même API compatible OpenAI. Le prix sert à calculer le coût par réponse.
+modeles:
+  - nom: qwen3-8b-local-2070
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: qwen3-8b-2070             # mini-PC ai-ubuntu, RTX 2070 8 Go
+    type: local
+    vision: false
+    prix_entree_mtok: 0
+    prix_sortie_mtok: 0
+    watts_moyens: 160                  # pour estimer le coût électrique
+  - nom: qwen3-14b-local-2070
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: qwen3-14b-2070
+    type: local
+    vision: false
+    prix_entree_mtok: 0
+    prix_sortie_mtok: 0
+    watts_moyens: 170
+  - nom: qwen3-14b-local-5080
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: qwen3-14b-5080             # PC RTX 5080 16 Go, tout en VRAM
+    type: local
+    vision: false
+    prix_entree_mtok: 0
+    prix_sortie_mtok: 0
+    watts_moyens: 320
+  - nom: qwen-vl-local-5080
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: qwen3-vl-8b-5080          # PC RTX 5080 16 Go – modèle vision pour les scans
+    type: local
+    vision: true
+    prix_entree_mtok: 0
+    prix_sortie_mtok: 0
+    watts_moyens: 320
+  - nom: mistral-small-api
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: mistral/mistral-small-latest
+    type: api
+    vision: true
+    prix_entree_mtok: 0.15            # USD, à vérifier sur la page tarifs le jour du test
+    prix_sortie_mtok: 0.60
+  - nom: mistral-medium-api
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: mistral/mistral-medium-latest
+    type: api
+    vision: true
+    prix_entree_mtok: 1.50
+    prix_sortie_mtok: 7.50
+  - nom: claude-haiku-api
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: anthropic/claude-haiku-5-5
+    type: api
+    vision: true
+    prix_entree_mtok: 0.10
+    prix_sortie_mtok: 0.50
+  - nom: claude-sonnet-api
+    base_url: http://litellm.lan:4000/v1
+    cle_env: LITELLM_KEY
+    modele: anthropic/claude-sonnet-5-5
+    type: api
+    vision: true
+    prix_entree_mtok: 2.00
+    prix_sortie_mtok: 10.00
+
+# Mode « rag » : on passe par Open WebUI, avec ses bases de connaissances, ses
+# utilisateurs et ses droits. C'est la chaîne complète que la famille utilisera.
+openwebui:
+  base_url: https://ai.exemple.test     # remplacer par l'URL du homelab
+  # un jeton API par utilisateur de test (Paramètres > Compte > Clés API)
+  jetons_env: {karim: OWUI_KARIM, nathalie: OWUI_NATHALIE, yanis: OWUI_YANIS, ines: OWUI_INES}
+  bases:                                  # id des « Knowledge » Open WebUI
+    famille: "<id-knowledge-famille>"
+    perso_yanis: "<id-knowledge-yanis>"
+    pro_karim: "<id-knowledge-karim>"
+
+# Juge automatique (facultatif) : un modèle plus fort note les réponses avec la
+# grille. Sur des données fictives, un juge en ligne ne pose aucun problème.
+juge:
+  base_url: http://litellm.lan:4000/v1
+  cle_env: LITELLM_KEY
+  modele: anthropic/claude-sonnet-5-5
+
+prix_kwh_eur: 0.1952    # tarif électricité à adapter
+usd_eur: 0.86           # taux de change à adapter
