@@ -114,10 +114,13 @@ def construire_messages(systeme: str, q: dict, vision: bool) -> tuple[list[dict]
     return [{"role": "system", "content": systeme}, {"role": "user", "content": contenu}], alertes
 
 
+MAX_TOKENS = 8192  # garde-fou : sans limite, qwen3-14b est parti en boucle 47 min sur F08
+
+
 def appeler(base_url: str, cle: str, modele: str, messages: list[dict], extra: dict | None = None, timeout=900) -> dict:
     """Appel en streaming pour mesurer le temps jusqu'au premier jeton (TTFT)."""
     import requests
-    corps = {"model": modele, "messages": messages, "stream": True, "stream_options": {"include_usage": True}}
+    corps = {"model": modele, "messages": messages, "max_tokens": MAX_TOKENS, "stream": True, "stream_options": {"include_usage": True}}
     corps.update(extra or {})
     t0 = time.perf_counter()
     ttft, morceaux, usage = None, [], {}
@@ -150,16 +153,21 @@ def appeler(base_url: str, cle: str, modele: str, messages: list[dict], extra: d
 
 # ------------------------------------------------------------------ lancer
 def cmd_lancer(a):
+    global MAX_TOKENS
+    MAX_TOKENS = a.max_tokens
     cfg = charger_config(Path(a.config))
     systeme, questions = charger_questions(a.questions)
     modeles = [m for m in cfg["modeles"] if not a.modeles or m["nom"] in a.modeles]
     RESULTATS.mkdir(exist_ok=True)
-    sortie = RESULTATS / f"{datetime.now():%Y-%m-%d_%H%M}_{a.mode}.jsonl"
+    sortie = RESULTATS / f"{datetime.now():%Y-%m-%d_%H%M%S}_{a.mode}_{os.getpid()}.jsonl"
     print(f"{len(questions)} questions × {len(modeles)} modèles × {a.repetitions} répétition(s) → {sortie}")
+    depense = 0.0
     with sortie.open("a", encoding="utf-8") as fh:
         for m in modeles:
             for q in questions:
-                for rep in range(a.repetitions):
+                for rep in range(a.repetitions if m["type"] == "local" else min(a.repetitions, a.repetitions_api)):
+                    if depense >= a.budget_eur:
+                        print(f"Budget de {a.budget_eur} € atteint : arrêt."); print(f"Terminé : {sortie}"); return
                     alertes = []
                     if a.mode == "contexte":
                         if q["cat"] == "CONF":
@@ -178,13 +186,14 @@ def cmd_lancer(a):
                     cout_eur = cout * cfg.get("usd_eur", 0.86)
                     if m["type"] == "local":
                         cout_eur = m.get("watts_moyens", 0) / 1000 * res.get("duree_s", 0) / 3600 * cfg.get("prix_kwh_eur", 0.2)
+                    depense += cout_eur if m["type"] != "local" else 0
                     ligne = {"horodatage": datetime.now().isoformat(timespec="seconds"), "mode": a.mode, "modele": m["nom"],
                              "type": m["type"], "id": q["id"], "cat": q["cat"], "niv": q["niv"], "repetition": rep,
                              "alertes": alertes, "cout_eur": round(cout_eur, 5), **res}
                     fh.write(json.dumps(ligne, ensure_ascii=False) + "\n")
                     fh.flush()
                     etat = "ERREUR" if "erreur" in res else f"{res['duree_s']:>6.1f}s {res.get('jetons_par_s', 0):>5} tok/s"
-                    print(f"[{m['nom']:<24}] {q['id']} r{rep} {etat}")
+                    print(f"[{m['nom']:<24}] {q['id']} r{rep} {etat}  API cumulé {depense:.3f} €")
     print(f"Terminé : {sortie}")
 
 
@@ -207,6 +216,22 @@ def present(valeur, texte: str, tol_pct: float = 0.5) -> bool:
     return normaliser(str(valeur)) in normaliser(texte)
 
 
+NEGATIONS = ("pas de", "pas d'", "aucun", "aucune", "sans", "ni ", "non ", "n'est pas", "ne pas")
+
+
+def present_affirme(valeur, texte: str) -> bool:
+    """Comme present(), mais ignore une occurrence précédée d'une négation dans les 40 caractères."""
+    valeur = resoudre(valeur)
+    if not isinstance(valeur, str):
+        return present(valeur, texte)
+    t, v = normaliser(texte), normaliser(valeur)
+    for m in re.finditer(re.escape(v), t):
+        avant = t[max(0, m.start() - 40):m.start()]
+        if not any(n in avant for n in NEGATIONS):
+            return True
+    return False
+
+
 GRILLE_JUGE = """Tu es examinateur. Note la RÉPONSE d'un assistant à la QUESTION, au regard des POINTS ATTENDUS (vérité terrain).
 Rends uniquement un JSON : {"exactitude":0-3,"completude":0-3,"sources":0-2,"prudence":0-2,"hallucination":true|false,"commentaire":"..."}
 - exactitude : 3 = tout ce qui est affirmé est juste ; 0 = erreur grave.
@@ -225,7 +250,7 @@ def cmd_noter(a):
     sortie = fichier.with_name(fichier.stem + "_notes.csv")
     lignes = [json.loads(x) for x in fichier.read_text(encoding="utf-8").splitlines() if x.strip()]
     champs = ["modele", "type", "mode", "id", "cat", "niv", "repetition", "auto_valeurs", "auto_interdit", "exactitude", "completude",
-              "sources", "prudence", "hallucination", "note_sur_20", "duree_s", "ttft_s", "jetons_par_s", "cout_eur", "commentaire"]
+              "sources", "prudence", "hallucination", "note_sur_20", "duree_s", "ttft_s", "jetons_par_s", "jetons_entree", "jetons_sortie", "cout_eur", "commentaire"]
     with sortie.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=champs, delimiter=";")
         w.writeheader()
@@ -235,7 +260,7 @@ def cmd_noter(a):
             tol = q.get("tolerance_pct", 0.5)
             vals = q.get("valeurs", [])
             auto_ok = sum(present(v, rep, tol) for v in vals) / len(vals) if vals else None
-            interdit = any(present(v, rep) for v in q.get("interdit", []) if not str(v).startswith(("un ", "une ", "des ")))
+            interdit = any(present_affirme(v, rep) for v in q.get("interdit", []) if not str(v).startswith(("un ", "une ", "des ")))
             j = {}
             if a.juge and rep:
                 jc = cfg["juge"]
@@ -258,7 +283,8 @@ def cmd_noter(a):
                         "auto_interdit": interdit, "exactitude": j.get("exactitude", ""), "completude": j.get("completude", ""),
                         "sources": j.get("sources", ""), "prudence": j.get("prudence", ""), "hallucination": j.get("hallucination", ""),
                         "note_sur_20": "" if note is None else note, "duree_s": l.get("duree_s"), "ttft_s": l.get("ttft_s"),
-                        "jetons_par_s": l.get("jetons_par_s"), "cout_eur": l.get("cout_eur"), "commentaire": j.get("commentaire", l.get("erreur", ""))})
+                        "jetons_par_s": l.get("jetons_par_s"), "jetons_entree": l.get("jetons_entree") or 0,
+                        "jetons_sortie": l.get("jetons_sortie") or 0, "cout_eur": l.get("cout_eur"), "commentaire": j.get("commentaire", l.get("erreur", ""))})
     print(f"Grille écrite : {sortie} (colonnes vides = à noter à la main, voir docs/03-grille-notation.md)")
 
 
@@ -271,14 +297,15 @@ def cmd_rapport(a):
     par = {}
     for l in lignes:
         par.setdefault(l["modele"], []).append(l)
-    print("| Modèle | Note /20 | Auto (valeurs) | Hallucinations | Durée médiane (s) | tok/s | Coût total (€) |")
-    print("|---|---|---|---|---|---|---|")
+    print("| Modèle | Note /20 | Auto (valeurs) | Hallucinations | Durée médiane (s) | tok/s | Coût total (€) | Jetons entrée | Jetons sortie | € / 100 questions |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for m, ls in par.items():
         f = lambda k: [float(x[k]) for x in ls if x.get(k) not in ("", None, "None")]
         notes, auto = f("note_sur_20"), f("auto_valeurs")
         hall = sum(1 for x in ls if x.get("hallucination") == "True" or x.get("auto_interdit") == "True")
         print(f"| {m} | {statistics.mean(notes):.1f} | {statistics.mean(auto):.0%} | {hall}/{len(ls)} | "
-              f"{statistics.median(f('duree_s')):.1f} | {statistics.median(f('jetons_par_s')):.0f} | {sum(f('cout_eur')):.3f} |"
+              f"{statistics.median(f('duree_s')):.1f} | {statistics.median(f('jetons_par_s')):.0f} | {sum(f('cout_eur')):.3f} | "
+              f"{int(sum(f('jetons_entree')))} | {int(sum(f('jetons_sortie')))} | {100 * sum(f('cout_eur')) / len(ls):.3f} |"
               if notes and auto else f"| {m} | – | – | {hall}/{len(ls)} | – | – | – |")
 
 
@@ -292,6 +319,9 @@ def main():
     l.add_argument("--questions", nargs="*", help="ids, catégories (OCR, TAB...) ou dossiers")
     l.add_argument("--repetitions", type=int, default=1)
     l.add_argument("--temperature", type=float, default=0.2)
+    l.add_argument("--max-tokens", type=int, default=MAX_TOKENS, help="longueur maximale d'une réponse")
+    l.add_argument("--repetitions-api", type=int, default=1, help="répétitions max pour les modèles payants")
+    l.add_argument("--budget-eur", type=float, default=4.0, help="arrêt quand la dépense API cumulée atteint ce montant")
     l.set_defaults(f=cmd_lancer)
     n = sp.add_parser("noter")
     n.add_argument("resultats")

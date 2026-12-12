@@ -3,7 +3,7 @@
 # Les clés API sont lues dans des variables d'environnement, jamais écrites ici.
 
 # Point d'entrée unique conseillé : la passerelle LiteLLM du homelab, qui expose
-# les modèles locaux (Ollama) et distants (Mistral, Anthropic, OpenAI...) avec la
+# les modèles locaux (Ollama) et distants (Anthropic, Mistral, OpenAI...) avec la
 # même API compatible OpenAI. Le prix sert à calculer le coût par réponse.
 modeles:
   - nom: qwen3-8b-local-2070
@@ -42,26 +42,11 @@ modeles:
     prix_entree_mtok: 0
     prix_sortie_mtok: 0
     watts_moyens: 320
-  - nom: mistral-small-api
-    base_url: http://litellm.lan:4000/v1
-    cle_env: LITELLM_KEY
-    modele: mistral/mistral-small-latest
-    type: api
-    vision: true
-    prix_entree_mtok: 0.15            # USD, à vérifier sur la page tarifs le jour du test
-    prix_sortie_mtok: 0.60
-  - nom: mistral-medium-api
-    base_url: http://litellm.lan:4000/v1
-    cle_env: LITELLM_KEY
-    modele: mistral/mistral-medium-latest
-    type: api
-    vision: true
-    prix_entree_mtok: 1.50
-    prix_sortie_mtok: 7.50
+  # Mistral retiré du banc : l'offre gratuite ne donne plus accès à l'API (erreur 402).
   - nom: claude-haiku-api
     base_url: http://litellm.lan:4000/v1
     cle_env: LITELLM_KEY
-    modele: anthropic/claude-haiku-5-5
+    modele: claude-haiku
     type: api
     vision: true
     prix_entree_mtok: 0.10
@@ -69,7 +54,7 @@ modeles:
   - nom: claude-sonnet-api
     base_url: http://litellm.lan:4000/v1
     cle_env: LITELLM_KEY
-    modele: anthropic/claude-sonnet-5-5
+    modele: claude-sonnet
     type: api
     vision: true
     prix_entree_mtok: 2.00
@@ -91,7 +76,7 @@ openwebui:
 juge:
   base_url: http://litellm.lan:4000/v1
   cle_env: LITELLM_KEY
-  modele: anthropic/claude-sonnet-5-5
+  modele: claude-haiku   # juge économique : ≈ 0,25 $ pour noter tout le banc (Sonnet ≈ 20× plus cher)
 
 prix_kwh_eur: 0.1952    # tarif électricité à adapter
 usd_eur: 0.86           # taux de change à adapter

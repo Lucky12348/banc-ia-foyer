@@ -155,9 +155,9 @@ def main(argv=None):
     cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8"))
     etat = Etat()
     if a.cmd == "etat":
-        print(f"{'source':<14}{'statut':<9}{'méthode':<16}{'docs':>5}{'caractères':>12}{'ms moy.':>9}")
+        print(f"{'source':<18}{'statut':<9}{'méthode':<16}{'docs':>5}{'caractères':>12}{'ms moy.':>9}")
         for r in etat.resume():
-            print(f"{r[0]:<14}{r[1]:<9}{(r[2] or '-'):<16}{r[3]:>5}{(r[4] or 0):>12}{(r[5] or 0):>9}")
+            print(f"{r[0]:<18} {r[1]:<8}{(r[2] or '-'):<16}{r[3]:>5}{(r[4] or 0):>12}{(r[5] or 0):>9}")
         return
     while True:
         try:

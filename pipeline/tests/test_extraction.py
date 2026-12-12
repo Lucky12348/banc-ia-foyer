@@ -16,7 +16,7 @@ OCR_DISPO = shutil.which("tesseract") is not None
 @pytest.mark.parametrize("dossier,chemin", DOCS, ids=[f"{d.name}/{c}" for d, c in DOCS])
 def test_chaque_document_donne_du_texte(dossier, chemin):
     f = dossier / chemin
-    if f.suffix.lower() in (".jpg", ".jpeg", ".png") and not OCR_DISPO:
+    if (f.suffix.lower() in (".jpg", ".jpeg", ".png") or "_scan" in f.stem) and not OCR_DISPO:
         pytest.skip("tesseract absent")
     res = extraire(f)
     assert len(res.texte.strip()) > 50, f"texte trop court ({res.methode})"

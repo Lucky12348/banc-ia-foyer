@@ -21,4 +21,4 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils fonts-dejavu tesseract-ocr tesseract-ocr-fra
       - run: pip install -r requirements.txt -r pipeline/requirements.txt pytest
       - run: make donnees
-      - run: cd pipeline && pytest tests -q
+      - run: python -m pytest pipeline/tests -q

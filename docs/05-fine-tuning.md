@@ -56,3 +56,10 @@ aime voir.
 - Évaluer sur les données d'entraînement : toujours garder un jeu de test à part.
 - Comparer un modèle fine-tuné à un modèle de base **mal prompté** : la référence doit avoir le meilleur prompt possible.
 - Oublier le coût de maintenance : chaque nouvelle version de modèle de base demande de refaire l'entraînement.
+
+## 5.5 Après le premier passage
+
+Les modèles locaux échouent surtout sur le **raisonnement**, le **croisement de documents** et les **contextes longs**.
+Un LoRA ne corrige pas ces faiblesses. La décision reste donc de ne pas fine-tuner pour l'usage familial. L'expérience
+« extracteur de fiches de paie » (5.3) reste intéressante comme projet de formation : l'extraction simple (EXT) est le
+seul domaine où le 8B local approche les modèles API (16 contre 20 sur 20).

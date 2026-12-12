@@ -95,3 +95,43 @@ RAIS, l'option « tout en ligne » devient la plus rationnelle, et le local ne r
 - [Anthropic – tarifs API Claude](https://platform.claude.com/docs/en/about-claude/pricing)
 - [Gemini API – tarifs 2026 (Hashnode)](https://hashnode.com/blog/gemini-api-pricing-2026)
 - [Studeria – prix des abonnements IA 2026, mis à jour le 02/12/2026](https://www.studeria.fr/articles-de-blog/prix-abonnements-ia-2026-claude-chatgpt-gemini)
+
+## 4.7 Budget du banc d'essai et comparaison avec un abonnement
+
+**Budget du test : 5 $ de crédit Anthropic.** L'offre gratuite Mistral ne donne plus accès à l'API (erreur 402 « You need a subscription ») : Mistral est donc exclu du banc, sauf abonnement payant. Estimation pour une passe complète en mode
+`contexte` (49 questions, environ 160 000 jetons en entrée images comprises et 50 000 en sortie) :
+
+| Modèle | Coût d'une passe | Réglage conseillé |
+|---|---|---|
+| Claude Haiku | ≈ 0,05 $ | 1 passe contexte + 1 passe rag |
+| Claude Sonnet | ≈ 0,80 $ | 1 passe contexte, puis rag sur les questions `pro_karim` seulement |
+| Juge automatique (Claude Haiku) | ≈ 0,25 $ pour noter toutes les passes | |
+| Mistral Small / Medium | non testé (API payante uniquement) | prix catalogue conservés au 4.2 pour comparaison |
+| Modèles locaux | électricité seulement | 3 répétitions |
+
+Total prévu : **environ 2 $**, juge compris. Garde-fous : `--repetitions-api 1` (par défaut), `--budget-eur 4` (arrêt automatique) et le
+plafond LiteLLM de 5 $ sur 30 jours.
+
+**Abonnement Claude Pro contre API** : un abonnement ne s'utilise pas par API (Anthropic n'inclut des crédits API que
+dans les offres Max, Ultra et Team), donc il ne peut pas alimenter Open WebUI ni le pipeline. Pour le comparer quand
+même :
+
+1. Le rapport (`banc.py rapport`) donne pour chaque modèle les **jetons consommés** et le **coût pour 100 questions**.
+2. On extrapole au mois avec le volume réel du foyer (tableau 4.1, corrigé par les mesures).
+3. Seuil de bascule : si le coût API mensuel projeté avec Claude Sonnet dépasse environ **20 €** (le prix de Claude Pro),
+   l'abonnement devient plus rentable **pour un usage manuel par une seule personne**, par exemple Karim qui téléverse
+   un DCE dans un projet Claude.
+4. Test pratique sans surcoût : poser les questions `R01` à `R14` à la main dans Claude Pro (projet avec les fichiers
+   `pro_karim/`), noter avec la même grille et relever le temps passé. On compare ainsi la qualité, l'effort manuel et
+   les limites d'usage de l'abonnement avec la version automatisée.
+
+## 4.8 Mesures réelles du premier passage
+
+| Modèle | Jetons entrée / question | Jetons sortie / question | € / 100 questions |
+|---|---|---|---|
+| Claude Haiku | 3 500 | 2 230 | 0,13 € |
+| Claude Sonnet | 3 500 | 2 240 | 2,53 € |
+
+Les questions pro consomment environ 3 fois plus que les questions famille. Projection pour 700 questions par mois :
+environ 1 € tout en Haiku, environ 9 € avec Sonnet pour le pro, environ 18 € tout en Sonnet. Coût total du banc :
+environ 2 $, juge compris. Détails : [`resultats/2026-12-11/`](../resultats/2026-12-11/ANALYSE.md).

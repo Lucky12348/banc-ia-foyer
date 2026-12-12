@@ -1,0 +1,11 @@
+mode;modele;n;erreurs;jetons_entree_moy;jetons_sortie_moy;duree_mediane_s;duree_p90_s;ttft_median_s;cout_total_eur
+contexte;claude-haiku-api;49;0;3502.98;2231.143;6.35;20.456;4.26;0.062
+contexte;claude-sonnet-api;49;0;3502.98;2236.184;9.9;34.414;5.19;1.238
+contexte;qwen-vl-local-5080;147;6;2151.191;3028.085;16.48;63.92;10.89;0.061
+contexte;qwen3-14b-local-2070;147;0;1732.49;1059.701;82.7;337.366;48.07;0.192
+contexte;qwen3-14b-local-5080;147;0;1899.673;1174.551;10.9;30.632;6.58;0.049
+contexte;qwen3-8b-local-2070;150;0;1738.94;1697.76;11.455;49.035;6.335;0.038
+rag;claude-haiku-api;52;0;3129.846;1916.019;9.995;16.244;7.195;0.057
+rag;claude-sonnet-api;15;0;2969.4;1908.0;14.41;24.598;6.22;0.323
+rag;qwen3-14b-local-2070;10;0;2840.778;1114.5;203.66;332.808;170.25;0.024
+rag;qwen3-8b-local-2070;52;0;2437.077;1154.731;22.62;38.886;16.905;0.012

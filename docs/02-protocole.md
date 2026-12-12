@@ -77,3 +77,21 @@ Par réponse : durée totale, temps jusqu'au premier jeton (TTFT), jetons/s, jet
 - Même invite système, même température, mêmes questions pour tous les modèles.
 - Noter la version exacte de chaque modèle (tag Ollama, nom d'API) et la date : les prix et les modèles changent vite.
 - Le juge automatique peut se tromper : relire à la main au moins toutes les questions `REDAC`, `RAIS` et niveau 4.
+
+## 2.7 Leçons du premier passage (décembre 2026)
+
+- **Limiter la longueur des réponses** : sans limite, `qwen3:14b` est parti en boucle pendant 47 minutes sur F08.
+  `banc.py` impose désormais `max_tokens` = 8 192 (option `--max-tokens`).
+- **Un processus par GPU** : lancés à la suite, les modèles de la 5080 ne commençaient qu'après des heures. Deux
+  processus en parallèle (un pour la 2070, un pour la 5080) divisent la durée par deux. Les fichiers de résultats ont
+  maintenant un nom unique par processus.
+- **Droits des modèles dans Open WebUI** : les modèles venant de LiteLLM sont privés par défaut. Il faut les ouvrir au
+  groupe de test, sinon l'API répond « Model not found ».
+- **Noms de modèles** : utiliser les alias LiteLLM (`claude-haiku`), pas les noms fournisseur (`anthropic/…`), qu'Open
+  WebUI ne connaît pas.
+- **Contexte du modèle vision** : `qwen3-vl` a refusé F07 et F08 (prompt plus long que son contexte). Augmenter
+  `num_ctx` dans Ollama ou l'accepter comme limite.
+- **Ne pas faire tourner un 14B sur la machine qui héberge Open WebUI** : pendant la passe RAG du 14B sur la 2070,
+  Open WebUI est tombé.
+- **Le juge automatique se trompe** : il faut relire les réponses plafonnées. Les éléments interdits sont maintenant
+  ignorés quand ils sont niés (« pas de certification ISO 14001 »).
