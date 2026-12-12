@@ -50,3 +50,14 @@ def test_etat_sommaire(tmp_path):
     e.enregistrer({"chemin": "pro:a", "source": "pro", "sha256": "x", "statut": "indexe",
                    "echeances": "[]", "concerne": "Karim"})
     assert e.documents("pro")["pro:a"]["concerne"] == "Karim"
+
+
+def test_repli_tesseract_pas_relu_en_boucle(monkeypatch, tmp_path):
+    """Une image où la vision échoue ne doit pas être relue à chaque passage."""
+    from ingestion import extraction
+    monkeypatch.setattr(extraction, "_tesseract", lambda c, l: "texte")
+    monkeypatch.setitem(extraction.OCR, "moteur", "vision")
+    monkeypatch.setitem(extraction.OCR, "fonction", lambda c: "")
+    extraction.ocr_image(tmp_path / "x.jpg")
+    assert extraction.OCR["dernier"] == "tesseract-repli"
+    assert not f"ocr-{extraction.OCR['dernier']}".endswith(("ocr", "ocr-tesseract"))

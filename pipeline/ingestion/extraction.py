@@ -50,8 +50,12 @@ def ocr_image(chemin: Path, langue: str = "fra") -> str:
             if texte.strip():
                 OCR["dernier"] = "vision"
                 return texte
+            log.warning("OCR vision : réponse vide pour %s, repli sur Tesseract", chemin.name)
         except Exception as e:  # modèle injoignable ou en erreur : repli
             log.warning("OCR vision indisponible (%s), repli sur Tesseract", str(e)[:120])
+        # « tesseract-repli » : la vision a déjà été essayée sur ce document, on ne le relira pas à chaque passage
+        OCR["dernier"] = "tesseract-repli"
+        return _tesseract(chemin, langue)
     OCR["dernier"] = "tesseract"
     return _tesseract(chemin, langue)
 
