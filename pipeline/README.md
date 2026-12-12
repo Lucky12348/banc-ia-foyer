@@ -23,7 +23,9 @@ flowchart LR
 | Extraction | PDF texte (`pdftotext -layout`, page par page), **OCR automatique** des pages sans couche texte et des images (Tesseract `fra`, ou un modèle vision via LiteLLM), `.xlsx` avec **recalcul des formules simples** quand le classeur n'a jamais été ouvert dans un tableur, `.docx` (titres + tableaux dans l'ordre), `.csv` (séparateur détecté, encodage UTF-8/CP1252), `.eml` (en-têtes, corps texte ou HTML, pièces jointes) |
 | Enrichissement | un LLM local classe chaque document (17 catégories), extrait la date, l'émetteur, un résumé et des mots-clés (sortie JSON) |
 | Chargement | un fichier Markdown par document, avec un en-tête de métadonnées, téléversé dans la bonne base de connaissances ; les droits d'accès sont ceux de la base |
-| Observabilité | table `documents` (statut, méthode, OCR, durée, erreur) et table `executions` (bilan de chaque passage) |
+| Observabilité | table `documents` (statut, méthode, OCR, durée, erreur) et table `executions` (bilan de chaque passage) ; **page d'état** web (port 8099) avec bouton « Synchroniser maintenant », dépense IA lue dans LiteLLM et alerte ntfy au-delà de 80 % du budget |
+| OCR hybride | le modèle vision (GPU du PC) quand il est allumé, sinon Tesseract ; les documents lus par Tesseract sont **relus automatiquement** par le modèle vision dès qu'il redevient disponible |
+| Coût d'un passage | un fichier dont la taille et la date n'ont pas changé n'est même pas relu : un passage toutes les 2 minutes ne coûte presque rien |
 
 ## Lancer
 
@@ -36,7 +38,7 @@ docker run --rm ... ingestion etat             # bilan par source / méthode
 ```
 
 En production (CT `ia-data` du homelab), il tourne en service Docker Compose à côté de LiteLLM et passe toutes les
-15 minutes (`boucle --intervalle 900`).
+2 minutes (`boucle`, page d'état sur http://ia-data:8099).
 
 ## Tests
 

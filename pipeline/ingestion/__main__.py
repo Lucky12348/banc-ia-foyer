@@ -38,6 +38,18 @@ def fichiers(racine: Path, ignorer: list[str]):
             yield p, rel.as_posix()
 
 
+def vision_disponible(ocr_cfg: dict) -> bool:
+    """Le PC du modèle vision est-il allumé ? (simple GET sur l'Ollama distant, 3 s max)"""
+    url = ocr_cfg.get("verif_url")
+    if not url:
+        return True
+    try:
+        import requests
+        return requests.get(url, timeout=3).ok
+    except Exception:
+        return False
+
+
 def document_markdown(rel: str, source: str, res, meta: dict) -> str:
     lignes = [f"# {Path(rel).name}", "", f"- Dossier : {source} / {rel}",
               f"- Extraction : {res.methode}" + (f" (OCR sur {res.pages_ocr} page(s))" if res.pages_ocr else "")]
@@ -58,8 +70,12 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
     passerelle = None
     if cls_cfg.get("actif") or ocr_cfg.get("moteur", "tesseract") != "tesseract":
         passerelle = Passerelle(cfg["litellm"]["url"], os.environ.get(cfg["litellm"]["cle_env"], ""))
+    vision_dispo = False
     if ocr_cfg.get("moteur", "tesseract") != "tesseract":
-        extraction.OCR.update(moteur="vision", fonction=lambda img: passerelle.ocr(ocr_cfg["modele"], img))
+        vision_dispo = vision_disponible(ocr_cfg)
+        extraction.OCR.update(moteur="vision" if vision_dispo else "tesseract",
+                              fonction=lambda img: passerelle.ocr(ocr_cfg["modele"], img))
+        log.info("OCR : %s", "modèle vision " + ocr_cfg["modele"] if vision_dispo else "Tesseract (vision indisponible)")
     owui = None if sans_owui else OpenWebUI(cfg["openwebui"]["url"], os.environ.get(cfg["openwebui"]["cle_env"], ""))
 
     for src in cfg["sources"]:
@@ -77,12 +93,18 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
             cle = f"{nom}:{rel}"
             vus.add(cle)
             stats["vus"] += 1
-            empreinte = sha256(chemin)
+            st = chemin.stat()
             ancien = connus.get(cle)
             deja = ("ignore", "extrait") if sans_owui else ("ignore", "indexe")
-            if ancien and ancien["sha256"] == empreinte and ancien["statut"] in deja and not forcer:
+            a_ameliorer = bool(vision_dispo and ancien and (ancien.get("methode") or "").endswith(("ocr", "ocr-tesseract")))
+            if (ancien and ancien["statut"] in deja and not forcer and not a_ameliorer
+                    and ancien.get("mtime") == st.st_mtime and ancien.get("octets") == st.st_size):
+                continue                                   # inchangé : on ne relit même pas le fichier
+            empreinte = sha256(chemin)
+            if ancien and ancien["sha256"] == empreinte and ancien["statut"] in deja and not forcer and not a_ameliorer:
+                etat.enregistrer({**ancien, "mtime": st.st_mtime})   # simple changement de date
                 continue
-            doc = {"chemin": cle, "source": nom, "sha256": empreinte, "octets": chemin.stat().st_size,
+            doc = {"chemin": cle, "source": nom, "sha256": empreinte, "octets": st.st_size, "mtime": st.st_mtime,
                    "extension": chemin.suffix.lower()}
             try:
                 t = time.time()
@@ -148,7 +170,8 @@ def main(argv=None):
         s.add_argument("--source", nargs="*", help="limiter à ces sources")
         s.add_argument("--forcer", action="store_true", help="tout retraiter même sans changement")
         if nom == "boucle":
-            s.add_argument("--intervalle", type=int, default=900, help="secondes entre deux passages")
+            s.add_argument("--intervalle", type=int, default=120, help="secondes entre deux passages")
+            s.add_argument("--port", type=int, default=8099, help="page d'état + bouton (0 = désactivé)")
     sp.add_parser("etat")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
@@ -159,6 +182,10 @@ def main(argv=None):
         for r in etat.resume():
             print(f"{r[0]:<18} {r[1]:<8}{(r[2] or '-'):<16}{r[3]:>5}{(r[4] or 0):>12}{(r[5] or 0):>9}")
         return
+    reveil = None
+    if a.cmd == "boucle" and a.port:
+        from .web import demarrer
+        reveil = demarrer(a.port, cfg)
     while True:
         try:
             lancer(cfg, etat, a.sans_owui, a.source, a.forcer)
@@ -169,7 +196,17 @@ def main(argv=None):
         if a.cmd == "lancer":
             return
         a.forcer = False
-        time.sleep(a.intervalle)
+        try:
+            from .web import depense, verifier_budget
+            verifier_budget(cfg, depense(cfg))
+        except Exception:
+            log.warning("contrôle du budget impossible", exc_info=True)
+        if reveil is not None:
+            if reveil.wait(a.intervalle):
+                log.info("Synchronisation demandée depuis la page d'état")
+            reveil.clear()
+        else:
+            time.sleep(a.intervalle)
 
 
 if __name__ == "__main__":

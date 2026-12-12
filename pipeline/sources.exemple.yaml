@@ -7,14 +7,21 @@ litellm:
   cle_env: LITELLM_MASTER_KEY
 
 ocr:
-  moteur: tesseract                       # tesseract (CPU) ou vision (modèle vision via LiteLLM)
+  moteur: vision                          # vision (modèle vision via LiteLLM) ou tesseract (CPU)
   modele: qwen3-vl-8b-5080                # utilisé si moteur = vision
+  verif_url: http://192.168.1.168:11434/api/version   # PC allumé ? sinon repli Tesseract
   langue: fra
-  dpi: 300
+  dpi: 200
 
 classement:                               # catégorie, date, émetteur, résumé de chaque document
   actif: true
   modele: qwen3-8b-2070
+
+alertes:                                  # alerte ntfy quand la dépense IA dépasse le seuil
+  budget_usd: 11
+  seuil: 0.8
+  ntfy_url: ""                            # ex. https://ntfy.exemple.fr/lab-serveur (vide = pas d'alerte)
+  ntfy_jeton_env: NTFY_TOKEN
 
 dossier_textes: /data/textes              # copie Markdown de chaque document extrait
 ignorer: []                               # motifs en plus de desktop.ini, *.ico, ~$*, .*, MANIFESTE.json

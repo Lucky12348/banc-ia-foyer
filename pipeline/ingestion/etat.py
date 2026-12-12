@@ -11,14 +11,14 @@ SCHEMA = [
         chemin TEXT PRIMARY KEY, source TEXT NOT NULL, sha256 TEXT NOT NULL, octets BIGINT, extension TEXT,
         methode TEXT, pages INTEGER, pages_ocr INTEGER, nb_caracteres INTEGER, duree_extraction_ms INTEGER,
         categorie TEXT, date_document TEXT, emetteur TEXT, resume TEXT, mots_cles TEXT, modele_classement TEXT,
-        owui_file_id TEXT, statut TEXT NOT NULL, erreur TEXT, maj_le TEXT NOT NULL)""",
+        owui_file_id TEXT, statut TEXT NOT NULL, erreur TEXT, maj_le TEXT NOT NULL, mtime REAL)""",
     """CREATE TABLE IF NOT EXISTS executions (
         debut TEXT PRIMARY KEY, fin TEXT, vus INTEGER, nouveaux INTEGER, modifies INTEGER, supprimes INTEGER,
         erreurs INTEGER, duree_s REAL)""",
 ]
 COLONNES = ["chemin", "source", "sha256", "octets", "extension", "methode", "pages", "pages_ocr", "nb_caracteres",
             "duree_extraction_ms", "categorie", "date_document", "emetteur", "resume", "mots_cles",
-            "modele_classement", "owui_file_id", "statut", "erreur", "maj_le"]
+            "modele_classement", "owui_file_id", "statut", "erreur", "maj_le", "mtime"]
 
 
 def maintenant() -> str:
@@ -35,9 +35,17 @@ class Etat:
         else:
             chemin = url.removeprefix("sqlite:///")
             os.makedirs(os.path.dirname(chemin) or ".", exist_ok=True)
-            self.cx = sqlite3.connect(chemin, isolation_level=None)
+            self.cx = sqlite3.connect(chemin, isolation_level=None, check_same_thread=False)
         for q in SCHEMA:
             self._x(q)
+        # migration : colonne ajoutée en v0.2
+        if self.pg:
+            self._x("ALTER TABLE documents ADD COLUMN IF NOT EXISTS mtime REAL")
+        else:
+            try:
+                self._x("ALTER TABLE documents ADD COLUMN mtime REAL")
+            except sqlite3.OperationalError:
+                pass  # déjà présente
 
     def _x(self, q: str, params=()):
         if self.pg:
@@ -68,3 +76,16 @@ class Etat:
         return self._x("SELECT source, statut, methode, COUNT(*), SUM(nb_caracteres), "
                        "ROUND(AVG(duree_extraction_ms)) FROM documents GROUP BY source, statut, methode "
                        "ORDER BY source, statut, methode").fetchall()
+
+    def executions(self, n: int = 10) -> list[dict]:
+        cles = ["debut", "fin", "vus", "nouveaux", "modifies", "supprimes", "erreurs", "duree_s"]
+        cur = self._x(f"SELECT {', '.join(cles)} FROM executions ORDER BY debut DESC LIMIT {int(n)}")
+        return [dict(zip(cles, r)) for r in cur.fetchall()]
+
+    def comptes(self) -> list[dict]:
+        cur = self._x("SELECT source, statut, COUNT(*) FROM documents GROUP BY source, statut ORDER BY source, statut")
+        return [{"source": r[0], "statut": r[1], "documents": r[2]} for r in cur.fetchall()]
+
+    def erreurs(self, n: int = 20) -> list[dict]:
+        cur = self._x(f"SELECT chemin, erreur, maj_le FROM documents WHERE statut = 'erreur' ORDER BY maj_le DESC LIMIT {int(n)}")
+        return [{"chemin": r[0], "erreur": r[1], "maj_le": r[2]} for r in cur.fetchall()]

@@ -4,6 +4,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import logging
 import re
 import subprocess
 import tempfile
@@ -32,14 +33,27 @@ def _cmd(args: list[str], timeout: int = 300) -> str:
     return subprocess.run(args, capture_output=True, text=True, check=True, timeout=timeout).stdout
 
 
-# Moteur OCR : "tesseract" (CPU, par défaut) ou une fonction (ex. modèle vision via LiteLLM), voir vision.py
-OCR = {"moteur": "tesseract", "fonction": None}
+# Moteur OCR : "tesseract" (CPU, par défaut) ou "vision" (modèle vision via LiteLLM, voir llm.py).
+# En mode vision, si le modèle ne répond pas (PC éteint…), on se replie sur Tesseract.
+OCR = {"moteur": "tesseract", "fonction": None, "dernier": None}
+log = logging.getLogger("ingestion")
+
+
+def _tesseract(chemin: Path, langue: str) -> str:
+    return _cmd(["tesseract", str(chemin), "stdout", "-l", langue, "--psm", "3"])
 
 
 def ocr_image(chemin: Path, langue: str = "fra") -> str:
-    if OCR["moteur"] != "tesseract" and OCR["fonction"]:
-        return OCR["fonction"](chemin)
-    return _cmd(["tesseract", str(chemin), "stdout", "-l", langue, "--psm", "3"])
+    if OCR["moteur"] == "vision" and OCR["fonction"]:
+        try:
+            texte = OCR["fonction"](chemin)
+            if texte.strip():
+                OCR["dernier"] = "vision"
+                return texte
+        except Exception as e:  # modèle injoignable ou en erreur : repli
+            log.warning("OCR vision indisponible (%s), repli sur Tesseract", str(e)[:120])
+    OCR["dernier"] = "tesseract"
+    return _tesseract(chemin, langue)
 
 
 def _table_md(lignes: list[list]) -> str:
@@ -68,7 +82,8 @@ def extraire_pdf(chemin: Path, langue: str, dpi: int) -> Resultat:
                 t = ocr_image(prefixe.with_suffix(".png"), langue)
                 pages_ocr += 1
             morceaux.append(f"<!-- page {p} -->\n{t.strip()}")
-    methode = "ocr" if pages_ocr == n else ("pdftotext+ocr" if pages_ocr else "pdftotext")
+    ocr = f"ocr-{OCR['dernier']}" if pages_ocr else ""
+    methode = ocr if pages_ocr == n else (f"pdftotext+{ocr}" if pages_ocr else "pdftotext")
     return Resultat("\n\n".join(morceaux), methode, pages_ocr, n)
 
 
@@ -220,7 +235,8 @@ def extraire(chemin: Path, langue: str = "fra", dpi: int = 300) -> Resultat:
     if ext == ".pdf":
         return extraire_pdf(chemin, langue, dpi)
     if ext in (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".webp"):
-        return Resultat(ocr_image(chemin, langue).strip(), "ocr", 1, 1)
+        texte = ocr_image(chemin, langue).strip()
+        return Resultat(texte, f"ocr-{OCR['dernier']}", 1, 1)
     if ext in (".xlsx", ".xlsm"):
         return extraire_xlsx(chemin)
     if ext == ".csv":
