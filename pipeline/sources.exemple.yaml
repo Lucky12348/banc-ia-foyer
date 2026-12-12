@@ -44,3 +44,7 @@ sources:
   - nom: banc_pro_karim
     chemin: /srv/banc/pro_karim
     knowledge_id: "<id-knowledge-karim>"
+
+# Fiches « Sommaire » (échéances + inventaire) publiées dans chaque base après chaque passage
+sommaire:
+  actif: true

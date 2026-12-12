@@ -18,7 +18,11 @@ Tu classes des documents administratifs français. Lis l'extrait et réponds UNI
  "date_document": "AAAA-MM-JJ" ou null,
  "emetteur": "organisme ou personne qui a produit le document" ou null,
  "resume": "une phrase factuelle avec les montants et échéances clés",
- "mots_cles": ["3 à 6 mots"]}
+ "mots_cles": ["3 à 6 mots"],
+ "concerne": "personne(s) du foyer ou entreprise concernée" ou null,
+ "echeances": [{"date": "AAAA-MM-JJ", "heure": "HHhMM" ou null, "quoi": "action à faire ou événement, avec le montant s'il y en a un"}],
+ "remplace": "si ce document modifie, rectifie, annule ou remplace un autre document (avis rectificatif, avenant, nouvelle version), décris en une phrase ce qui change (ancienne valeur → nouvelle valeur)" ou null}
+Les échéances sont les dates FUTURES ou limites citées dans le document (paiement, dépôt, rendez-vous, réponse, visite, fin de contrat…), pas la date d'émission. Liste vide s'il n'y en a pas.
 Fichier : %s
 Extrait :
 %s"""
@@ -55,4 +59,7 @@ class Passerelle:
         data = json.loads(m.group(0)) if m else {}
         if data.get("categorie") not in CATEGORIES:
             data["categorie"] = "autre"
+        ech = data.get("echeances")
+        data["echeances"] = [e for e in ech if isinstance(e, dict) and e.get("date") and e.get("quoi")] \
+            if isinstance(ech, list) else []
         return data

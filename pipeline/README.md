@@ -12,6 +12,7 @@ flowchart LR
   C --> D[classement LLM<br/>catégorie · date · émetteur · résumé]
   D --> E[Markdown normalisé]
   E --> F[Open WebUI<br/>téléversement + base de connaissances]
+  G --> H[fiches Sommaire<br/>échéances · inventaire] --> F
   C & D & F --> G[(Postgres<br/>documents · executions)]
 ```
 
@@ -25,6 +26,7 @@ flowchart LR
 | Chargement | un fichier Markdown par document, avec un en-tête de métadonnées, téléversé dans la bonne base de connaissances ; les droits d'accès sont ceux de la base |
 | Observabilité | table `documents` (statut, méthode, OCR, durée, erreur) et table `executions` (bilan de chaque passage) ; **page d'état** web (port 8099) avec bouton « Synchroniser maintenant », dépense IA lue dans LiteLLM et alerte ntfy au-delà de 80 % du budget |
 | OCR hybride | le modèle vision (GPU du PC) quand il est allumé, sinon Tesseract ; les documents lus par Tesseract sont **relus automatiquement** par le modèle vision dès qu'il redevient disponible |
+| Sommaires (v0.3) | après chaque passage, deux fiches par base : « Sommaire – échéances » (toutes les dates limites et rendez-vous triés, avec la personne concernée) et « Sommaire – documents » (inventaire par catégorie). Les documents qui en modifient un autre (avis rectificatif, avenant) sont signalés et leurs dates **priment**. Ces fiches donnent au RAG la vue d'ensemble qu'il n'a pas avec de simples extraits |
 | Coût d'un passage | un fichier dont la taille et la date n'ont pas changé n'est même pas relu : un passage toutes les 2 minutes ne coûte presque rien |
 
 ## Lancer

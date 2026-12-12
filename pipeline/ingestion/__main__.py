@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from . import extraction
+from . import extraction, sommaire
 from .etat import Etat, maintenant
 from .extraction import FormatNonGere, extraire
 from .llm import Passerelle
@@ -57,7 +57,60 @@ def document_markdown(rel: str, source: str, res, meta: dict) -> str:
                      ("resume", "Résumé")):
         if meta.get(cle):
             lignes.append(f"- {lib} : {meta[cle]}")
+    if meta.get("concerne"):
+        lignes.append(f"- Concerne : {meta['concerne']}")
+    if meta.get("remplace"):
+        lignes.append(f"- ⚠️ Modifie un autre document : {meta['remplace']} (ces informations priment)")
+    for e in meta.get("echeances") or []:
+        lignes.append(f"- Échéance : {e.get('date')}" + (f" à {e['heure']}" if e.get("heure") else "")
+                      + f" — {e.get('quoi')}")
     return "\n".join(lignes) + "\n\n---\n\n" + res.texte.strip() + "\n"
+
+
+def completer_classement(etat: Etat, passerelle: Passerelle, modele: str, nom: str, sortie: Path):
+    """Migration v0.3 : ajoute échéances / personne concernée / rectificatif aux documents classés avant la v0.3,
+    à partir du texte déjà extrait (pas de nouvel OCR)."""
+    for cle, doc in etat.documents(nom).items():
+        if doc["statut"] not in ("indexe", "extrait") or doc.get("echeances") is not None:
+            continue
+        rel = cle.split(":", 1)[1]
+        md = sortie / nom / (rel + ".md")
+        if not md.exists():
+            continue
+        texte = md.read_text(encoding="utf-8").split("\n---\n", 1)[-1]
+        try:
+            meta = passerelle.classer(modele, rel, texte)
+        except Exception as e:
+            log.warning("[%s] complément de classement impossible pour %s : %s", nom, rel, e)
+            continue
+        etat.enregistrer({**doc, "concerne": meta.get("concerne"), "remplace": meta.get("remplace"),
+                          "echeances": json.dumps(meta.get("echeances") or [], ensure_ascii=False)})
+        log.info("[%s] COMPLÉTÉ  %s (%d échéance(s))", nom, rel, len(meta.get("echeances") or []))
+
+
+def publier_sommaires(etat: Etat, owui, kid: str | None, nom: str, sortie: Path):
+    """Écrit les fiches « Sommaire » de la source et les remplace dans la base si leur contenu a changé."""
+    for typ, md in sommaire.fiches(nom, list(etat.documents(nom).values())).items():
+        cle = f"{nom}:{typ}"
+        empreinte = hashlib.sha256(md.encode()).hexdigest()
+        ancien = etat.sommaire(cle)
+        if ancien.get("empreinte") == empreinte and (ancien.get("owui_file_id") or not owui):
+            continue
+        fichier = f"_{sommaire.NOMS[typ]}.md"
+        (sortie / nom).mkdir(parents=True, exist_ok=True)
+        (sortie / nom / fichier).write_text(md, encoding="utf-8")
+        fid = None
+        if owui and kid:
+            if ancien.get("owui_file_id"):
+                try:
+                    owui.retirer(kid, ancien["owui_file_id"])
+                except Exception as e:
+                    log.warning("[%s] ancien sommaire non retiré : %s", nom, e)
+            fid = owui.televerser(fichier, md.encode())
+            owui.attendre_traitement(fid)
+            owui.ajouter(kid, fid)
+        etat.enregistrer_sommaire(cle, fid, empreinte)
+        log.info("[%s] SOMMAIRE  %s mis à jour", nom, sommaire.NOMS[typ])
 
 
 def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, forcer: bool) -> dict:
@@ -118,6 +171,8 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
                         doc.update(categorie=meta.get("categorie"), date_document=meta.get("date_document"),
                                    emetteur=meta.get("emetteur"), resume=meta.get("resume"),
                                    mots_cles=json.dumps(meta.get("mots_cles") or [], ensure_ascii=False),
+                                   concerne=meta.get("concerne"), remplace=meta.get("remplace"),
+                                   echeances=json.dumps(meta.get("echeances") or [], ensure_ascii=False),
                                    modele_classement=cls_cfg["modele"])
                     except Exception as e:  # le classement est un bonus : on indexe quand même
                         log.warning("[%s] classement impossible pour %s : %s", nom, rel, e)
@@ -154,6 +209,14 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
                 etat.supprimer(cle)
                 stats["supprimes"] += 1
                 log.info("[%s] SUPPRIMÉ %s", nom, cle)
+        if cls_cfg.get("actif"):
+            completer_classement(etat, passerelle, cls_cfg["modele"], nom, sortie)
+        if cfg.get("sommaire", {}).get("actif", True):
+            try:
+                publier_sommaires(etat, owui, kid, nom, sortie)
+            except Exception as e:
+                stats["erreurs"] += 1
+                log.error("[%s] sommaire impossible : %s", nom, e)
     stats.update(fin=maintenant(), duree_s=round(time.time() - t0, 1))
     etat.journaliser(stats)
     log.info("Bilan : %s", {k: v for k, v in stats.items() if k not in ("debut", "fin")})
