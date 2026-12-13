@@ -2,7 +2,7 @@
 title: Spécialistes pro
 description: Permet à l'Assistant pro de consulter des assistants spécialisés (sous-agents) qui lisent un dossier complet.
 author: banc-ia-foyer
-version: 0.2.0
+version: 0.2.1
 requirements: requests
 """
 # Outil Open WebUI (Espace de travail → Outils → +). Les réglages (URL, clés) se font dans les « Valves » de l'outil.
@@ -25,7 +25,9 @@ SPECIALISTES = {
             "montants et quantités à l'identique ; un avis rectificatif, un avenant ou une réponse aux questions PRIME "
             "sur la pièce d'origine, signale ce qui a changé ; pour un planning, pars de la date limite de remise et "
             "remonte avec une marge ; sépare ce qui vient du dossier, ce que tu déduis et ce qu'il faut vérifier ; "
-            "signale les pièces manquantes. Réponds en français, de façon structurée."),
+            "signale les pièces manquantes. Réponds en français, de façon structurée. Réponds PRÉCISÉMENT à la demande : "
+            "ne fais une analyse complète du dossier que si elle est demandée, et limite-toi sinon à ce qui sert la "
+            "demande (avec les points de vigilance qui la concernent)."),
     },
 }
 
