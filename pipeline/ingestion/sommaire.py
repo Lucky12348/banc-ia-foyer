@@ -42,8 +42,8 @@ def fiches(source: str, docs: list[dict], aujourd_hui: date | None = None) -> di
     aujourd_hui = aujourd_hui or date.today()
     docs = sorted((d for d in docs if d.get("statut") in ("indexe", "extrait")), key=lambda d: d["chemin"])
     modifs = [d for d in docs if modifie_un_autre(d)]
-    avert = ("Fiche générée automatiquement à partir des documents du dossier ; les informations ont été extraites "
-             "par une IA : vérifie toujours dans le document source cité.")
+    avert = ("Fiche générée automatiquement à partir des documents du dossier. Les informations ont été extraites "
+             "automatiquement et sont à confirmer dans le document source cité.")
 
     # --- échéances -------------------------------------------------------------------------------------------
     lignes = []
@@ -68,8 +68,8 @@ def fiches(source: str, docs: list[dict], aujourd_hui: date | None = None) -> di
     lignes.sort()
     ech = [f"# {NOMS['echeances']} du dossier « {source} »", "",
            f"Mise à jour le {aujourd_hui.isoformat()}. {len(lignes)} échéance(s) repérée(s) dans {len(docs)} "
-           "document(s), triées par date. Utilise cette fiche pour les questions sur l'ensemble des échéances, "
-           "un calendrier, un tableau de bord ou un rétroplanning.", avert, ""]
+           "document(s), triées par date. Cette fiche donne la vue d'ensemble des échéances du dossier "
+           "(calendrier, tableau de bord, rétroplanning).", avert, ""]
     if modifs:
         ech += ["Documents rectificatifs dans ce dossier (leurs dates remplacent les anciennes) : "
                 + "; ".join(f"{_nom(d['chemin'])}" + (f" ({d['remplace']})" if d.get("remplace") else "")
@@ -79,8 +79,7 @@ def fiches(source: str, docs: list[dict], aujourd_hui: date | None = None) -> di
     # --- inventaire ------------------------------------------------------------------------------------------
     inv = [f"# {NOMS['documents']} du dossier « {source} »", "",
            f"Mise à jour le {aujourd_hui.isoformat()}. Inventaire des {len(docs)} document(s) du dossier, par "
-           "catégorie. Utilise cette fiche pour savoir quels documents existent, de qui ils viennent et ce qu'ils "
-           "contiennent.", avert, ""]
+           "catégorie : quels documents existent, de qui ils viennent et ce qu'ils contiennent.", avert, ""]
     if modifs:
         inv += ["## Documents qui en modifient d'autres", ""]
         inv += [f"- ⚠️ {_nom(d['chemin'])} ({d.get('date_document') or 'date inconnue'}) : "
