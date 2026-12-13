@@ -46,3 +46,9 @@ def test_api_ne_sert_ni_local_ni_sans_optin(tmp_path):
     assert "Date limite 30/01" in t and "Sommaire – échéances" in t
     assert api_texte(e, cfg, "loc", None) is None
     assert api_texte(e, cfg, "ao", "Inconnue") is None
+
+
+def test_dossier_illisible_ne_supprime_rien(tmp_path):
+    import pytest
+    with pytest.raises(OSError):
+        list(fichiers(tmp_path / "absent", []))

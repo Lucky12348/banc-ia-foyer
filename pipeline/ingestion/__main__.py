@@ -39,7 +39,10 @@ def interdit(partie: str) -> bool:
 
 
 def fichiers(racine: Path, ignorer: list[str]):
-    for dossier, sous_dossiers, noms in os.walk(racine):
+    def erreur(e):  # dossier illisible : on s'arrête, sinon ses fichiers passeraient pour « supprimés »
+        raise e
+
+    for dossier, sous_dossiers, noms in os.walk(racine, onerror=erreur):
         sous_dossiers[:] = sorted(d for d in sous_dossiers if not interdit(d))   # on n'y descend même pas
         for n in sorted(noms):
             p = Path(dossier) / n
@@ -192,7 +195,17 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
         if owui and kid:
             log.info("[%s] base de connaissances « %s »", nom, owui.base(kid).get("name"))
         connus, vus = etat.documents(nom), set()
-        for chemin, rel in fichiers(racine, ignorer):
+        try:
+            liste = list(fichiers(racine, ignorer))
+        except OSError as e:
+            log.error("[%s] dossier illisible, passage ignoré (rien n'est retiré) : %s", nom, e)
+            stats["erreurs"] += 1
+            continue
+        if not liste and len(connus) > 0:
+            log.warning("[%s] le dossier paraît vide alors que %d document(s) sont connus : rien n'est retiré par "
+                        "prudence (supprimer les documents à la main si c'est voulu)", nom, len(connus))
+            continue
+        for chemin, rel in liste:
             cle = f"{nom}:{rel}"
             vus.add(cle)
             stats["vus"] += 1
