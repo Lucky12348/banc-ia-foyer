@@ -34,6 +34,23 @@ sources:
   - nom: lucky
     chemin: "/mnt/nas/Utilisateurs/lucky/Dossier IA"
     knowledge_id: "<id de la base « Dossier IA – lucky »>"
+  # --- espace pro (v0.4). Le dossier « Confidentiel » et tout ce qui commence par « Confidentiel » ne sont JAMAIS lus.
+  - nom: pro_commun                       # documents de l'entreprise, lus par l'IA en ligne
+    chemin: "/mnt/nas/Pro/Commun"
+    nom_base: "Pro – Commun"               # base créée automatiquement si knowledge_id est absent
+    groupe_id: "<id du groupe Open WebUI pro>"
+    api: true                             # servi aux sous-agents (outil « Spécialistes pro »)
+  - nom: pro_ao                           # appels d'offres en vrac : une base par affaire, créée automatiquement
+    chemin: "/mnt/nas/Pro/Appels d'offres"
+    affaires: true
+    prefixe_base: "AO – "
+    groupe_id: "<id du groupe Open WebUI pro>"
+    api: true
+  - nom: pro_local                        # rien ne sort : modèles locaux uniquement (refusé sinon), jamais servi à l'API
+    chemin: "/mnt/nas/Pro/IA locale uniquement"
+    niveau: local
+    nom_base: "Pro – IA locale uniquement"
+    groupe_id: "<id du groupe Open WebUI pro>"
   # --- jeu de test fictif (dépôt cloné, monté sur /srv/banc)
   - nom: banc_famille
     chemin: /srv/banc/famille

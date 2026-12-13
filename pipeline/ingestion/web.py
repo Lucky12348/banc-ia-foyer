@@ -81,6 +81,55 @@ button{{font-size:1rem;padding:.6rem 1.2rem;border-radius:.5rem;border:0;backgro
 <h2>Erreurs</h2><ul>{errs}</ul></body></html>"""
 
 
+MAX_TEXTE = 200_000   # caractères renvoyés au plus par /api/texte (≈ 60 000 jetons)
+
+
+def sources_api(cfg: dict) -> dict[str, dict]:
+    """Sources ouvertes à l'outil « sous-agents » : opt-in explicite (api: true) et jamais « IA locale uniquement »."""
+    return {s["nom"]: s for s in cfg.get("sources", []) if s.get("api") and s.get("niveau") != "local"}
+
+
+def api_affaires(etat, cfg: dict) -> list[dict]:
+    out = []
+    for nom, src in sources_api(cfg).items():
+        docs = [d for d in etat.documents(nom).values() if d["statut"] in ("indexe", "extrait")]
+        if src.get("affaires"):
+            for affaire in sorted({d.get("affaire") or "Divers" for d in docs} - {"__base__"}):
+                ds = [d for d in docs if (d.get("affaire") or "Divers") == affaire]
+                out.append({"source": nom, "affaire": affaire, "documents": len(ds),
+                            "derniere_maj": max(str(d.get("maj_le") or "") for d in ds)})
+        else:
+            out.append({"source": nom, "affaire": None, "documents": len(docs)})
+    return out
+
+
+def api_texte(etat, cfg: dict, source: str, affaire: str | None) -> str | None:
+    """Texte intégral d'une affaire (ou d'une source entière) : sommaires d'abord, puis chaque document."""
+    src = sources_api(cfg).get(source)
+    if not src:
+        return None
+    from pathlib import Path
+    from . import sommaire
+    racine = Path(cfg.get("dossier_textes", "/data/textes")) / source
+    docs = [d for d in etat.documents(source).values() if d["statut"] in ("indexe", "extrait")]
+    if src.get("affaires") and affaire:
+        docs = [d for d in docs if (d.get("affaire") or "Divers") == affaire]
+        if not docs:
+            return None
+    titre = f"{source} / {affaire}" if affaire else source
+    morceaux = [f"# Dossier « {titre} » : {len(docs)} document(s)", ""]
+    morceaux += list(sommaire.fiches(titre, docs).values())
+    for d in sorted(docs, key=lambda d: d["chemin"]):
+        rel = d["chemin"].split(":", 1)[1]
+        f = racine / (rel + ".md")
+        if f.exists():
+            morceaux.append(f"\n\n=== DOCUMENT : {rel} ===\n" + f.read_text(encoding="utf-8"))
+    texte = "\n".join(morceaux)
+    if len(texte) > MAX_TEXTE:
+        texte = texte[:MAX_TEXTE] + "\n\n[… texte tronqué : dossier trop long, demander une affaire plus précise]"
+    return texte
+
+
 def demarrer(port: int, cfg: dict) -> threading.Event:
     from .etat import Etat
     etat = Etat()                # connexion à part : la boucle garde la sienne
@@ -100,6 +149,8 @@ def demarrer(port: int, cfg: dict) -> threading.Event:
             self.wfile.write(b)
 
         def do_GET(self):
+            if self.path.startswith("/api/"):
+                return self._api()
             with verrou:
                 data = instantane(etat, cfg)
             if self.path.startswith("/etat.json"):
@@ -108,6 +159,23 @@ def demarrer(port: int, cfg: dict) -> threading.Event:
                 self._envoyer(200, page(data), "text/html")
             else:
                 self._envoyer(404, "introuvable", "text/plain")
+
+        def _api(self):
+            from urllib.parse import parse_qs, urlparse
+            jeton = os.environ.get("PIPELINE_API_TOKEN", "")
+            if not jeton or self.headers.get("Authorization", "") != f"Bearer {jeton}":
+                return self._envoyer(401 if jeton else 404, "accès refusé", "text/plain")
+            u = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            with verrou:
+                if u.path == "/api/affaires":
+                    return self._envoyer(200, json.dumps(api_affaires(etat, cfg), ensure_ascii=False), "application/json")
+                if u.path == "/api/texte":
+                    t = api_texte(etat, cfg, q.get("source", ""), q.get("affaire"))
+                    if t is None:
+                        return self._envoyer(404, "source ou affaire inconnue", "text/plain")
+                    return self._envoyer(200, t, "text/markdown")
+            self._envoyer(404, "introuvable", "text/plain")
 
         def do_POST(self):
             if self.path.rstrip("/").endswith("synchroniser"):

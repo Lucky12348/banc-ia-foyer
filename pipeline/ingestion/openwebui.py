@@ -50,3 +50,21 @@ class OpenWebUI:
                                  timeout=self.timeout, json={"file_id": file_id}))
         finally:
             self.s.delete(f"{self.url}/api/v1/files/{file_id}", timeout=self.timeout)
+
+    def creer_base(self, nom: str, description: str, groupe_id: str | None = None) -> str:
+        """Crée une base de connaissances, lisible par un groupe Open WebUI si groupe_id est donné.
+        Les versions récentes prennent `access_grants`, les plus anciennes `access_control` : on essaie les deux."""
+        corps = {"name": nom, "description": description}
+        essais = [corps]
+        if groupe_id:
+            essais = [{**corps, "access_grants": [{"principal_type": "group", "principal_id": groupe_id,
+                                                   "permission": "read"}]},
+                      {**corps, "access_control": {"read": {"group_ids": [groupe_id], "user_ids": []},
+                                                   "write": {"group_ids": [], "user_ids": []}}}]
+        derniere = None
+        for c in essais:
+            r = self.s.post(f"{self.url}/api/v1/knowledge/create", timeout=self.timeout, json=c)
+            if r.status_code < 400:
+                return r.json()["id"]
+            derniere = r
+        return self._ok(derniere)["id"]

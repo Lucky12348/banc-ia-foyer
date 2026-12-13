@@ -16,7 +16,7 @@ import yaml
 from . import extraction, sommaire
 from .etat import Etat, maintenant
 from .extraction import FormatNonGere, extraire
-from .llm import Passerelle
+from .llm import Passerelle, modele_en_ligne
 from .openwebui import OpenWebUI
 
 log = logging.getLogger("ingestion")
@@ -31,11 +31,23 @@ def sha256(chemin: Path) -> str:
     return h.hexdigest()
 
 
+def interdit(partie: str) -> bool:
+    """Tout dossier ou fichier dont le nom commence par « Confidentiel » n'est JAMAIS lu, quelle que soit la config."""
+    import unicodedata
+    n = unicodedata.normalize("NFKD", partie).encode("ascii", "ignore").decode().lower().strip(" _-.")
+    return n.startswith("confidentiel")
+
+
 def fichiers(racine: Path, ignorer: list[str]):
-    for p in sorted(racine.rglob("*")):
-        rel = p.relative_to(racine)
-        if p.is_file() and not any(fnmatch.fnmatch(part, m) for part in rel.parts for m in ignorer):
-            yield p, rel.as_posix()
+    for dossier, sous_dossiers, noms in os.walk(racine):
+        sous_dossiers[:] = sorted(d for d in sous_dossiers if not interdit(d))   # on n'y descend même pas
+        for n in sorted(noms):
+            p = Path(dossier) / n
+            rel = p.relative_to(racine)
+            if interdit(n) or any(fnmatch.fnmatch(part, m) for part in rel.parts for m in ignorer):
+                continue
+            if p.is_file():
+                yield p, rel.as_posix()
 
 
 def vision_disponible(ocr_cfg: dict) -> bool:
@@ -53,7 +65,7 @@ def vision_disponible(ocr_cfg: dict) -> bool:
 def document_markdown(rel: str, source: str, res, meta: dict) -> str:
     lignes = [f"# {Path(rel).name}", "", f"- Dossier : {source} / {rel}",
               f"- Extraction : {res.methode}" + (f" (OCR sur {res.pages_ocr} page(s))" if res.pages_ocr else "")]
-    for cle, lib in (("categorie", "Catégorie"), ("date_document", "Date du document"), ("emetteur", "Émetteur"),
+    for cle, lib in (("affaire", "Affaire"), ("categorie", "Catégorie"), ("date_document", "Date du document"), ("emetteur", "Émetteur"),
                      ("resume", "Résumé")):
         if meta.get(cle):
             lignes.append(f"- {lib} : {meta[cle]}")
@@ -88,17 +100,20 @@ def completer_classement(etat: Etat, passerelle: Passerelle, modele: str, nom: s
         log.info("[%s] COMPLÉTÉ  %s (%d échéance(s))", nom, rel, len(meta.get("echeances") or []))
 
 
-def publier_sommaires(etat: Etat, owui, kid: str | None, nom: str, sortie: Path):
-    """Écrit les fiches « Sommaire » de la source et les remplace dans la base si leur contenu a changé."""
-    for typ, md in sommaire.fiches(nom, list(etat.documents(nom).values())).items():
-        cle = f"{nom}:{typ}"
+def publier_sommaires(etat: Etat, owui, kid: str | None, nom: str, sortie: Path, docs: list[dict] | None = None,
+                      titre: str | None = None, sous_cle: str = "", dossier: Path | None = None):
+    """Écrit les fiches « Sommaire » de la source (ou d'une affaire) et les remplace dans la base si elles ont changé."""
+    docs = list(etat.documents(nom).values()) if docs is None else docs
+    for typ, md in sommaire.fiches(titre or nom, docs).items():
+        cle = f"{nom}:{sous_cle + ':' if sous_cle else ''}{typ}"
         empreinte = hashlib.sha256(md.encode()).hexdigest()
         ancien = etat.sommaire(cle)
         if ancien.get("empreinte") == empreinte and (ancien.get("owui_file_id") or not owui):
             continue
         fichier = f"_{sommaire.NOMS[typ]}.md"
-        (sortie / nom).mkdir(parents=True, exist_ok=True)
-        (sortie / nom / fichier).write_text(md, encoding="utf-8")
+        rep_ = dossier or (sortie / nom)
+        rep_.mkdir(parents=True, exist_ok=True)
+        (rep_ / fichier).write_text(md, encoding="utf-8")
         fid = None
         if owui and kid:
             if ancien.get("owui_file_id"):
@@ -110,7 +125,22 @@ def publier_sommaires(etat: Etat, owui, kid: str | None, nom: str, sortie: Path)
             owui.attendre_traitement(fid)
             owui.ajouter(kid, fid)
         etat.enregistrer_sommaire(cle, fid, empreinte)
-        log.info("[%s] SOMMAIRE  %s mis à jour", nom, sommaire.NOMS[typ])
+        log.info("[%s] SOMMAIRE  %s mis à jour%s", nom, sommaire.NOMS[typ], f" ({sous_cle})" if sous_cle else "")
+
+
+def base_affaire(etat: Etat, owui, src: dict, affaire: str) -> str | None:
+    """Base Open WebUI de l'affaire, créée au premier document (« tri virtuel » : rien ne bouge sur le NAS)."""
+    connues = etat.affaires(src["nom"])
+    if connues.get(affaire):
+        return connues[affaire]
+    kid = None
+    if owui:
+        kid = owui.creer_base(src.get("prefixe_base", "AO – ") + affaire,
+                              f"Créée automatiquement par le pipeline : documents de l'affaire « {affaire} ».",
+                              src.get("groupe_id"))
+        log.info("[%s] AFFAIRE   nouvelle base « %s »", src["nom"], affaire)
+    etat.enregistrer_affaire(src["nom"], affaire, kid)
+    return kid
 
 
 def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, forcer: bool) -> dict:
@@ -139,7 +169,27 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
             log.error("[%s] dossier introuvable : %s", nom, racine)
             stats["erreurs"] += 1
             continue
-        if owui:
+        if any(interdit(part) for part in racine.parts):
+            log.error("[%s] refusé : le chemin contient un dossier Confidentiel (%s)", nom, racine)
+            stats["erreurs"] += 1
+            continue
+        local = src.get("niveau") == "local"
+        par_affaire = bool(src.get("affaires"))
+        modele_cls = src.get("modele_classement") or cls_cfg.get("modele")
+        if local and modele_en_ligne(modele_cls):
+            log.error("[%s] refusé : dossier « IA locale uniquement » mais modèle de classement en ligne (%s)",
+                      nom, modele_cls)
+            stats["erreurs"] += 1
+            continue
+        if not kid and not par_affaire and src.get("nom_base"):
+            # base créée automatiquement au premier passage, mémorisée dans la table affaires sous « __base__ »
+            kid = etat.affaires(nom).get("__base__")
+            if not kid and owui:
+                kid = owui.creer_base(src["nom_base"], src.get("description", "Créée automatiquement par le pipeline."),
+                                      src.get("groupe_id"))
+                etat.enregistrer_affaire(nom, "__base__", kid)
+                log.info("[%s] nouvelle base « %s »", nom, src["nom_base"])
+        if owui and kid:
             log.info("[%s] base de connaissances « %s »", nom, owui.base(kid).get("name"))
         connus, vus = etat.documents(nom), set()
         for chemin, rel in fichiers(racine, ignorer):
@@ -167,25 +217,41 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
                 meta = {}
                 if cls_cfg.get("actif") and res.texte.strip():
                     try:
-                        meta = passerelle.classer(cls_cfg["modele"], rel, res.texte)
+                        meta = passerelle.classer(modele_cls, rel, res.texte)
                         doc.update(categorie=meta.get("categorie"), date_document=meta.get("date_document"),
                                    emetteur=meta.get("emetteur"), resume=meta.get("resume"),
                                    mots_cles=json.dumps(meta.get("mots_cles") or [], ensure_ascii=False),
                                    concerne=meta.get("concerne"), remplace=meta.get("remplace"),
                                    echeances=json.dumps(meta.get("echeances") or [], ensure_ascii=False),
-                                   modele_classement=cls_cfg["modele"])
+                                   modele_classement=modele_cls)
                     except Exception as e:  # le classement est un bonus : on indexe quand même
                         log.warning("[%s] classement impossible pour %s : %s", nom, rel, e)
+                cible_kid = kid
+                if par_affaire:
+                    affaire = "Divers"
+                    if cls_cfg.get("actif") and meta:
+                        try:
+                            affaire = passerelle.affecter(modele_cls, rel, meta, res.texte,
+                                                          [a for a in etat.affaires(nom) if a != "Divers"])
+                        except Exception as e:
+                            log.warning("[%s] affectation impossible pour %s : %s", nom, rel, e)
+                    doc["affaire"] = affaire
+                    meta = {**meta, "affaire": affaire}
+                    cible_kid = base_affaire(etat, owui, src, affaire)
                 md = document_markdown(rel, nom, res, meta)
                 cible = sortie / nom / (rel + ".md")
                 cible.parent.mkdir(parents=True, exist_ok=True)
                 cible.write_text(md, encoding="utf-8")
-                if owui:
+                if owui and cible_kid:
                     if ancien and ancien.get("owui_file_id"):
-                        owui.retirer(kid, ancien["owui_file_id"])
+                        ancien_kid = etat.affaires(nom).get(ancien.get("affaire")) if par_affaire else kid
+                        try:
+                            owui.retirer(ancien_kid or cible_kid, ancien["owui_file_id"])
+                        except Exception as e:
+                            log.warning("[%s] ancienne version non retirée : %s", nom, e)
                     fid = owui.televerser(rel.replace("/", " - ") + ".md", md.encode())
                     owui.attendre_traitement(fid)
-                    owui.ajouter(kid, fid)
+                    owui.ajouter(cible_kid, fid)
                     doc["owui_file_id"] = fid
                 doc["statut"] = "indexe" if owui else "extrait"
                 stats["modifies" if ancien else "nouveaux"] += 1
@@ -203,17 +269,26 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
             if cle not in vus:
                 if owui and ancien.get("owui_file_id"):
                     try:
-                        owui.retirer(kid, ancien["owui_file_id"])
+                        owui.retirer((etat.affaires(nom).get(ancien.get("affaire")) if par_affaire else kid),
+                                     ancien["owui_file_id"])
                     except Exception as e:
                         log.warning("[%s] retrait impossible de %s : %s", nom, cle, e)
                 etat.supprimer(cle)
                 stats["supprimes"] += 1
                 log.info("[%s] SUPPRIMÉ %s", nom, cle)
         if cls_cfg.get("actif"):
-            completer_classement(etat, passerelle, cls_cfg["modele"], nom, sortie)
+            completer_classement(etat, passerelle, modele_cls, nom, sortie)
         if cfg.get("sommaire", {}).get("actif", True):
             try:
-                publier_sommaires(etat, owui, kid, nom, sortie)
+                if par_affaire:
+                    tous = list(etat.documents(nom).values())
+                    for affaire, akid in etat.affaires(nom).items():
+                        docs = [d for d in tous if d.get("affaire") == affaire]
+                        if docs:
+                            publier_sommaires(etat, owui, akid, nom, sortie, docs, f"{nom} / {affaire}", affaire,
+                                              sortie / nom / "_affaires" / affaire.replace("/", "-"))
+                else:
+                    publier_sommaires(etat, owui, kid, nom, sortie)
             except Exception as e:
                 stats["erreurs"] += 1
                 log.error("[%s] sommaire impossible : %s", nom, e)

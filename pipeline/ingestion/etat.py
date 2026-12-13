@@ -12,16 +12,18 @@ SCHEMA = [
         methode TEXT, pages INTEGER, pages_ocr INTEGER, nb_caracteres INTEGER, duree_extraction_ms INTEGER,
         categorie TEXT, date_document TEXT, emetteur TEXT, resume TEXT, mots_cles TEXT, modele_classement TEXT,
         owui_file_id TEXT, statut TEXT NOT NULL, erreur TEXT, maj_le TEXT NOT NULL, mtime REAL,
-        concerne TEXT, echeances TEXT, remplace TEXT)""",
+        concerne TEXT, echeances TEXT, remplace TEXT, affaire TEXT)""",
     """CREATE TABLE IF NOT EXISTS executions (
         debut TEXT PRIMARY KEY, fin TEXT, vus INTEGER, nouveaux INTEGER, modifies INTEGER, supprimes INTEGER,
         erreurs INTEGER, duree_s REAL)""",
     """CREATE TABLE IF NOT EXISTS sommaires (
         cle TEXT PRIMARY KEY, owui_file_id TEXT, empreinte TEXT, maj_le TEXT)""",
+    """CREATE TABLE IF NOT EXISTS affaires (
+        source TEXT NOT NULL, nom TEXT NOT NULL, knowledge_id TEXT, cree_le TEXT, PRIMARY KEY (source, nom))""",
 ]
 COLONNES = ["chemin", "source", "sha256", "octets", "extension", "methode", "pages", "pages_ocr", "nb_caracteres",
             "duree_extraction_ms", "categorie", "date_document", "emetteur", "resume", "mots_cles",
-            "modele_classement", "owui_file_id", "statut", "erreur", "maj_le", "mtime", "concerne", "echeances", "remplace"]
+            "modele_classement", "owui_file_id", "statut", "erreur", "maj_le", "mtime", "concerne", "echeances", "remplace", "affaire"]
 
 
 def maintenant() -> str:
@@ -41,8 +43,9 @@ class Etat:
             self.cx = sqlite3.connect(chemin, isolation_level=None, check_same_thread=False)
         for q in SCHEMA:
             self._x(q)
-        # migrations : colonnes ajoutées en v0.2 (mtime) et v0.3 (concerne, echeances, remplace)
-        for col, typ in (("mtime", "REAL"), ("concerne", "TEXT"), ("echeances", "TEXT"), ("remplace", "TEXT")):
+        # migrations : colonnes ajoutées en v0.2 (mtime), v0.3 (concerne, echeances, remplace), v0.4 (affaire)
+        for col, typ in (("mtime", "REAL"), ("concerne", "TEXT"), ("echeances", "TEXT"), ("remplace", "TEXT"),
+                         ("affaire", "TEXT")):
             if self.pg:
                 self._x(f"ALTER TABLE documents ADD COLUMN IF NOT EXISTS {col} {typ}")
             else:
@@ -102,3 +105,12 @@ class Etat:
         self._x("INSERT INTO sommaires (cle, owui_file_id, empreinte, maj_le) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (cle) DO UPDATE SET owui_file_id = excluded.owui_file_id, "
                 "empreinte = excluded.empreinte, maj_le = excluded.maj_le", (cle, owui_file_id, empreinte, maintenant()))
+
+    def affaires(self, source: str) -> dict[str, str | None]:
+        cur = self._x("SELECT nom, knowledge_id FROM affaires WHERE source = ? ORDER BY nom", (source,))
+        return {r[0]: r[1] for r in cur.fetchall()}
+
+    def enregistrer_affaire(self, source: str, nom: str, knowledge_id: str | None):
+        self._x("INSERT INTO affaires (source, nom, knowledge_id, cree_le) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (source, nom) DO UPDATE SET knowledge_id = excluded.knowledge_id",
+                (source, nom, knowledge_id, maintenant()))
