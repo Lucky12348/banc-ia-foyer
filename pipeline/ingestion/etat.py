@@ -114,3 +114,12 @@ class Etat:
         self._x("INSERT INTO affaires (source, nom, knowledge_id, cree_le) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT (source, nom) DO UPDATE SET knowledge_id = excluded.knowledge_id",
                 (source, nom, knowledge_id, maintenant()))
+
+    def supprimer_affaire(self, source: str, nom: str):
+        self._x("DELETE FROM affaires WHERE source = ? AND nom = ?", (source, nom))
+
+    def sommaires_de(self, source: str) -> list[str]:
+        return [r[0] for r in self._x("SELECT cle FROM sommaires WHERE cle LIKE ?", (source + ":%",)).fetchall()]
+
+    def oublier_sommaire(self, cle: str):
+        self._x("UPDATE sommaires SET empreinte = NULL WHERE cle = ?", (cle,))   # régénéré et remplacé au prochain passage

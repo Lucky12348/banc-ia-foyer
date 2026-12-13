@@ -43,6 +43,7 @@ sources:
   - nom: pro_ao                           # appels d'offres en vrac : une base par affaire, créée automatiquement
     chemin: "/mnt/nas/Pro/Appels d'offres"
     affaires: true
+    modele_affectation: claude-haiku       # rattachement aux affaires (plus fiable que le local, quelques centimes)
     prefixe_base: "AO – "
     groupe_id: "<id du groupe Open WebUI pro>"
     api: true

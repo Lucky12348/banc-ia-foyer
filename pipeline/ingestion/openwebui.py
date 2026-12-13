@@ -68,3 +68,11 @@ class OpenWebUI:
                 return r.json()["id"]
             derniere = r
         return self._ok(derniere)["id"]
+
+    def detacher(self, knowledge_id: str, file_id: str):
+        """Retire un fichier d'une base sans le supprimer (il reste dans une autre base)."""
+        self._ok(self.s.post(f"{self.url}/api/v1/knowledge/{knowledge_id}/file/remove", timeout=self.timeout,
+                             params={"delete_file": "false"}, json={"file_id": file_id}))
+
+    def supprimer_base(self, knowledge_id: str):
+        self._ok(self.s.delete(f"{self.url}/api/v1/knowledge/{knowledge_id}/delete", timeout=self.timeout))

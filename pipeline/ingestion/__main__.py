@@ -146,6 +146,56 @@ def base_affaire(etat: Etat, owui, src: dict, affaire: str) -> str | None:
     return kid
 
 
+def reaffecter(cfg: dict, etat: Etat, nom: str):
+    """Repasse le rattachement aux affaires de tous les documents d'une source (après un changement de modèle) :
+    déplace les fichiers entre bases Open WebUI et supprime les bases d'affaires devenues vides."""
+    src = next(s for s in cfg["sources"] if s["nom"] == nom)
+    cls_cfg = cfg.get("classement", {})
+    modele = src.get("modele_affectation") or src.get("modele_classement") or cls_cfg.get("modele")
+    if src.get("niveau") == "local" and modele_en_ligne(modele):
+        raise SystemExit(f"refusé : {nom} est « IA locale uniquement » et {modele} est un modèle en ligne")
+    passerelle = Passerelle(cfg["litellm"]["url"], os.environ.get(cfg["litellm"]["cle_env"], ""))
+    owui = OpenWebUI(cfg["openwebui"]["url"], os.environ.get(cfg["openwebui"]["cle_env"], ""))
+    sortie = Path(cfg.get("dossier_textes", "/data/textes"))
+    docs = sorted(etat.documents(nom).values(), key=lambda d: d["chemin"])
+    for doc in docs:
+        if doc["statut"] not in ("indexe", "extrait"):
+            continue
+        rel = doc["chemin"].split(":", 1)[1]
+        md = sortie / nom / (rel + ".md")
+        texte = md.read_text(encoding="utf-8").split("\n---\n", 1)[-1] if md.exists() else ""
+        effectifs = {}
+        for d in etat.documents(nom).values():
+            effectifs[d.get("affaire")] = effectifs.get(d.get("affaire"), 0) + 1
+        # une affaire qui ne contient que ce document n'est pas proposée : on lui laisse la chance d'en rejoindre une autre
+        connues = [a for a in etat.affaires(nom) if a not in ("Divers", "__base__")
+                   and not (a == doc.get("affaire") and effectifs.get(a, 0) <= 1)]
+        try:
+            nouvelle = passerelle.affecter(modele, rel, doc, texte, connues)
+        except Exception as e:
+            log.warning("[%s] réaffectation impossible pour %s : %s", nom, rel, e)
+            continue
+        if nouvelle == doc.get("affaire"):
+            continue
+        cible = base_affaire(etat, owui, src, nouvelle)
+        if doc.get("owui_file_id"):
+            owui.ajouter(cible, doc["owui_file_id"])
+            ancienne = etat.affaires(nom).get(doc.get("affaire"))
+            if ancienne:
+                owui.detacher(ancienne, doc["owui_file_id"])
+        log.info("[%s] DÉPLACÉ   %s : « %s » → « %s »", nom, rel, doc.get("affaire"), nouvelle)
+        etat.enregistrer({**doc, "affaire": nouvelle})
+    restants = {d.get("affaire") for d in etat.documents(nom).values()}
+    for affaire, kid in etat.affaires(nom).items():
+        if affaire not in restants and affaire != "__base__":
+            if kid:
+                owui.supprimer_base(kid)
+            etat.supprimer_affaire(nom, affaire)
+            log.info("[%s] AFFAIRE   « %s » vide : base supprimée", nom, affaire)
+    for cle in [c for c in etat.sommaires_de(nom)]:
+        etat.oublier_sommaire(cle)     # les sommaires seront régénérés au prochain passage
+
+
 def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, forcer: bool) -> dict:
     debut, t0 = maintenant(), time.time()
     stats = {"debut": debut, "vus": 0, "nouveaux": 0, "modifies": 0, "supprimes": 0, "erreurs": 0}
@@ -179,7 +229,8 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
         local = src.get("niveau") == "local"
         par_affaire = bool(src.get("affaires"))
         modele_cls = src.get("modele_classement") or cls_cfg.get("modele")
-        if local and modele_en_ligne(modele_cls):
+        modele_aff = src.get("modele_affectation") or modele_cls
+        if local and (modele_en_ligne(modele_cls) or (par_affaire and modele_en_ligne(modele_aff))):
             log.error("[%s] refusé : dossier « IA locale uniquement » mais modèle de classement en ligne (%s)",
                       nom, modele_cls)
             stats["erreurs"] += 1
@@ -244,7 +295,7 @@ def lancer(cfg: dict, etat: Etat, sans_owui: bool, seulement: list[str] | None, 
                     affaire = "Divers"
                     if cls_cfg.get("actif") and meta:
                         try:
-                            affaire = passerelle.affecter(modele_cls, rel, meta, res.texte,
+                            affaire = passerelle.affecter(modele_aff, rel, meta, res.texte,
                                                           [a for a in etat.affaires(nom) if a != "Divers"])
                         except Exception as e:
                             log.warning("[%s] affectation impossible pour %s : %s", nom, rel, e)
@@ -324,10 +375,15 @@ def main(argv=None):
             s.add_argument("--intervalle", type=int, default=120, help="secondes entre deux passages")
             s.add_argument("--port", type=int, default=8099, help="page d'état + bouton (0 = désactivé)")
     sp.add_parser("etat")
+    r = sp.add_parser("reaffecter", help="refaire le rattachement aux affaires d'une source")
+    r.add_argument("source")
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", stream=sys.stdout)
     cfg = yaml.safe_load(Path(a.config).read_text(encoding="utf-8"))
     etat = Etat()
+    if a.cmd == "reaffecter":
+        reaffecter(cfg, etat, a.source)
+        return
     if a.cmd == "etat":
         print(f"{'source':<18}{'statut':<9}{'méthode':<16}{'docs':>5}{'caractères':>12}{'ms moy.':>9}")
         for r in etat.resume():

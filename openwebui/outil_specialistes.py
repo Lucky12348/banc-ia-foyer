@@ -2,7 +2,7 @@
 title: Spécialistes pro
 description: Permet à l'Assistant pro de consulter des assistants spécialisés (sous-agents) qui lisent un dossier complet.
 author: banc-ia-foyer
-version: 0.1.0
+version: 0.2.0
 requirements: requests
 """
 # Outil Open WebUI (Espace de travail → Outils → +). Les réglages (URL, clés) se font dans les « Valves » de l'outil.
@@ -99,5 +99,15 @@ class Tools:
         if rep.status_code != 200:
             await statut("Spécialiste indisponible", True)
             return f"Le spécialiste n'a pas pu répondre (erreur {rep.status_code} : {rep.text[:200]})."
+        analyse = rep.json()["choices"][0]["message"]["content"]
+        titre = f"Analyse du {spec['nom'].lower()} – {affaire}"
+        if __event_emitter__:
+            # l'analyse complète s'affiche comme source cliquable : l'assistant n'a pas à la recopier (gain de temps)
+            await __event_emitter__({"type": "source", "data": {
+                "source": {"name": titre, "id": titre}, "document": [analyse],
+                "metadata": [{"source": titre, "name": titre}]}})
         await statut(f"{spec['nom']} : réponse reçue", True)
-        return f"Réponse du {spec['nom']} (dossier « {affaire} ») :\n\n" + rep.json()["choices"][0]["message"]["content"]
+        return (f"Réponse du {spec['nom']} (dossier « {affaire} »). L'utilisateur voit déjà l'analyse COMPLÈTE "
+                f"dans la source « {titre} » sous ta réponse : ne la recopie pas. Réponds directement à sa demande "
+                "en 15 lignes maximum (l'essentiel, les dates et chiffres clés, les points à vérifier) et termine par "
+                f"« Le détail complet est dans la source « {titre} » ci-dessous. »\n\n" + analyse)
